@@ -1,0 +1,12 @@
+{% extends 'dashboard/base.html' %}
+{% block titre %} Tableau de bord {% endblock %}
+{% block entete %} Tableau de bord {% endblock %}
+
+{% block contenu %}
+<div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <div class="rounded-xl bg-white p-4 shadow dark:bg-slate-800">CA de la période<br><strong>{{ stats.ca_periode }} FCFA</strong></div>
+    <div class="rounded-xl bg-white p-4 shadow dark:bg-slate-800">CA total<br><strong>{{ stats.ca_total }} FCFA</strong></div>
+    <div class="rounded-xl bg-white p-4 shadow dark:bg-slate-800">Dépôts<br><strong>{{ stats.depots }}</strong></div>
+    <div class="rounded-xl bg-white p-4 shadow dark:bg-slate-800">Agents actifs<br><strong>{{ stats.agents }}</strong></div>
+</div>
+{% endblock %}
