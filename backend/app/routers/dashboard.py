@@ -40,7 +40,7 @@ def tableau_de_bord(
         select(Utilisateur.id, Utilisateur.matricule, Utilisateur.nom, Utilisateur.prenom,
                func.count(Depot.id), func.sum(Depot.montant_percu))
         .join(Depot, Depot.agent_id == Utilisateur.id)
-        .group_by(Utilisateur.id)
+        .group_by(Utilisateur.id, Utilisateur.matricule, Utilisateur.nom, Utilisateur.prenom)
         .order_by(func.sum(Depot.montant_percu).desc()), *args
     )).all()
 
@@ -48,7 +48,7 @@ def tableau_de_bord(
         select(PointDepot.id, PointDepot.nom, PointDepot.type, PointDepot.latitude,
                PointDepot.longitude, func.count(Depot.id), func.sum(Depot.montant_percu))
         .join(Depot, Depot.point_depot_id == PointDepot.id)
-        .group_by(PointDepot.id)
+        .group_by(PointDepot.id, PointDepot.nom, PointDepot.type, PointDepot.latitude, PointDepot.longitude)
         .order_by(func.sum(Depot.montant_percu).desc()), *args
     )).all()
 
@@ -56,7 +56,7 @@ def tableau_de_bord(
         select(Boisson.id, Boisson.nom, func.sum(LigneDepot.quantite))
         .join(LigneDepot, LigneDepot.boisson_id == Boisson.id)
         .join(Depot, Depot.id == LigneDepot.depot_id)
-        .group_by(Boisson.id)
+        .group_by(Boisson.id, Boisson.nom)
         .order_by(func.sum(LigneDepot.quantite).desc()), *args
     )).all()
 
