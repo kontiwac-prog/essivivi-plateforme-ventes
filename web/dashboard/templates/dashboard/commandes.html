@@ -19,6 +19,7 @@
         <option value="{{ s }}" {% if statut == s %}selected{% endif %}>{{ s }}</option>
       {% endfor %}
     </select>
+    <a href="{% url 'commandes' %}" class="ml-2 rounded-lg border border-slate-300 px-3 py-2 dark:border-slate-700">Réinitialiser</a>
   </form>
 
     <!-- cachée tant que rien n'est coché -->

@@ -20,7 +20,7 @@
 </head>
 <body class="min-h-screen bg-stone-100 text-slate-800 md:flex dark:bg-slate-900 dark:text-slate-200">
     <div id="voile" class="fixed inset-0 z-10 hidden bg-black/50 md:hidden"></div>
-        <aside id="menu" class="fixed inset-y-0 left-0 z-20 w-64 -translate-x-full overflow-y-auto bg-blue-900 p-4 text-white transition-transform md:static md:min-h-screen md:w-60 md:translate-x-0 print:hidden">
+        <aside id="menu" class="flex flex-col fixed inset-y-0 left-0 z-20 w-64 -translate-x-full overflow-y-auto bg-blue-900 p-4 text-white transition-transform md:sticky md:top-0 md:h-screen md:w-60 md:translate-x-0 print:hidden">
             <div class="mb-4 flex items-center justify-between">
                 <p class="text-lg font-bold">ESSIVIVI</p>
                 <button id="fermer" aria-label="Fermer le menu" class="px-2 text-2xl md:hidden">x</button>
@@ -34,6 +34,13 @@
                 <a href="{% url 'produits' %}">Produits & stocks</a>
                 <a href="{% url 'rapports' %}">Rapports</a>
             </nav>
+            <div class="mt-auto pt-4">  <!-- mt-auto pousse le bloc tout en bas -->
+                <button class="mb-3 flex w-full items-center gap-3 text-left" onclick="document.getElementById('profil').showModal()">
+                    <span class="grid size-9 place-items-center rounded-full bg-amber-900 text-xs font-bold">JN</span>
+                    <span class="text-sm"><strong>J. Nkoulou</strong><br><small class="text-white/60">Responsable commercial</small></span>
+                </button>
+                <button class="w-full rounded-lg border border-white/30 py-2 text-sm font-semibold">Déconnexion</button>
+            </div>
         </aside>
 
     <main class="flex-1 p-4 md:p-8">
@@ -42,19 +49,46 @@
                 <button id="ouvrir" aria-label="Ouvrir le menu" class="rounded-lg border border-slate-300 px-3 py-1 text-xl md:hidden dark:border-slate-700 print:hidden">☰</button>
                 <h1 class="text-2xl font-bold">{% block entete %}{% endblock %}</h1>
             </div>
-            <button id="theme" aria-label="Changer le thème" title="Changer de thème" class="rounded-lg border border-slate-300 p-2 dark:border-slate-700 print:hidden">
-                <!-- Thème clair -->
-                <svg class="size-5 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                    <circle cx="12" cy="12" r="4"/>
-                    <path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/>
-                </svg>
-                <svg class="hidden size-5 dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
-                    <path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/>
-                </svg>
-            </button>
+
+            <div class="relative flex gap-2 print:hidden">
+                <button id="cloche" aria-label="Notifications" title="Notifications" class="relative rounded-lg border border-slate-300 p-2 dark:border-slate-700">
+                    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+                        <path d="M13.7 21a2 2 0 0 1-3.4 0"/>
+                    </svg>
+                    {% if notifications %}
+                        <span class="absolute -right-1.5 -top-1.5 grid size-4 place-items-center rounded-full bg-red-600 text-[10px] font-bold text-white">{{ notifications|length }}</span>
+                    {% endif %}
+                </button>
+                <div id="panneau" class="absolute right-0 top-12 z-30 hidden w-64 rounded-xl bg-white p-3 text-sm shadow-xl dark:bg-slate-800">
+                    {% for n in notifications %}
+                        <p class="border-b border-slate-100 py-2 dark:border-slate-700">{{ n }}</p>
+                    {% empty %}
+                        <p>Aucune notification</p>
+                    {% endfor %}
+                </div>
+
+                <button id="theme" aria-label="Changer le thème" title="Changer de thème" class="rounded-lg border border-slate-300 p-2 dark:border-slate-700 print:hidden">
+                    <!-- Thème clair -->
+                    <svg class="size-5 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <circle cx="12" cy="12" r="4"/>
+                        <path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/>
+                    </svg>
+                    <svg class="hidden size-5 dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+                        <path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/>
+                    </svg>
+                </button>
+            </div>
         </header>
         {% block contenu %}{% endblock %}
     </main>
+
+    <dialog id="profil" class="m-auto w-full max-w-sm rounded-xl p-5 text-slate-800 dark:bg-slate-800 dark:text-slate-200">
+        <h2 class="mb-2 font-bold">Mon profil</h2>
+        <label class="block text-sm">Mot de passe actuel<input type="password" class="champ w-full"></label>
+        <label class="mt-2 block text-sm">Nouveau mot de passe<input type="password" minlength="8" class="champ w-full"></label>
+        <form method="dialog" class="mt-4 text-right"><button class="btn-petit">Fermer</button></form>
+    </dialog>
 
     <script>
         document.querySelectorAll('nav a').forEach(a => {
@@ -70,6 +104,9 @@
         }
         ['ouvrir', 'fermer', 'voile'].forEach(id =>
             document.getElementById(id).addEventListener('click', basculerMenu));
+
+        document.getElementById('cloche').addEventListener('click', () =>
+            document.getElementById('panneau').classList.toggle('hidden'));
     </script>
 </body>
 </html>

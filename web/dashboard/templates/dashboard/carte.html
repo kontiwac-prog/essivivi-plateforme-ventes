@@ -1,0 +1,17 @@
+<div id="carte" class="relative z-0 h-80 rounded-lg"></div>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+{{ points_carte|json_script:"donnees-carte" }}
+<script>
+  const points = JSON.parse(document.getElementById('donnees-carte').textContent);
+  const carte = L.map('carte').setView([6, 10], 6);   // vue par défaut
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap', referrerPolicy: 'strict-origin-when-cross-origin'
+  }).addTo(carte);
+  points.forEach(p => {
+    const nom = document.createElement('span');
+    nom.textContent = p.nom;
+    L.circleMarker([p.lat, p.lng], { color: '#6F4E37' }).bindPopup(nom).addTo(carte);
+  });
+  if (points.length) carte.fitBounds(points.map(p => [p.lat, p.lng]), { padding: [20, 20], maxZoom: 13 });
+</script>

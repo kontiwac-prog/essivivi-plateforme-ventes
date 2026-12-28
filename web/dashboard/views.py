@@ -43,3 +43,17 @@ def commandes(request):
 
     return render(request, 'dashboard/commandes.html', {
         'commandes': liste, 'statut': statut, 'statuts': list(couleurs)})
+    
+def agents(request):
+    filtres = {'periode': request.GET.get('periode', '7'),
+               'agent': request.GET.get('agent', ''),
+               'zone': request.GET.get('zone', '')}
+    liste = services.get_suivi_agents()
+    if filtres['agent']:
+        liste = [a for a in liste if a['id'] == filtres['agent']]
+    if filtres['zone']:
+        liste = [a for a in liste if a['zone'] == filtres['zone']]
+    points = [{'nom': a['nom'], 'lat': a['lat'], 'lng': a['lng'], 'type': 'agent'} for a in liste]
+    return render(request, 'dashboard/agents.html', {
+        'liste': liste, 'filtres': filtres, 'points_carte': points,
+        'agents': services.get_agents(), 'zones': services.get_zones()})

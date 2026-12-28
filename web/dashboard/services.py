@@ -86,3 +86,16 @@ def get_commandes():
         total = sum(l['qte'] * l['prix'] for l in c['lignes'])
         c['total'] = f'{total:,}'.replace(',', ' ')
     return commandes
+
+def get_suivi_agents():
+    return [
+        {'id': '1', 'nom': 'K. Mbarga', 'zone': 'Douala', 'depots': 8, 'montant': '185 200',
+         'tel': '+237 6 90 11 22 33', 'lat': 4.0511, 'lng': 9.7679, 'vu': 'il y a 5 min', 'statut': 'Actif',
+         'derniers': [{'date': '28/12', 'point': 'Bar Le Palmier', 'montant': '45 600'}]},
+        {'id': '2', 'nom': 'M. Tchoumi', 'zone': 'Yaoundé', 'depots': 4, 'montant': '108 000',
+         'tel': '+237 6 91 22 33 44', 'lat': 3.8667, 'lng': 11.5167, 'vu': 'il y a 18 min', 'statut': 'Actif',
+         'derniers': [{'date': '27/12', 'point': 'Bar La Paix', 'montant': '36 000'}]},
+        {'id': '3', 'nom': 'T. Ngo', 'zone': 'Douala', 'depots': 12, 'montant': '419 200',
+         'tel': '+237 6 92 33 44 55', 'lat': 4.0300, 'lng': 9.6900, 'vu': 'il y a 1 h', 'statut': 'Actif',
+         'derniers': [{'date': '28/12', 'point': 'Cafette Du Coin', 'montant': '22 800'}]},
+    ]
