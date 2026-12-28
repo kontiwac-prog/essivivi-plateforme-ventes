@@ -1,0 +1,14 @@
+<div class="rounded-xl bg-white p-4 shadow dark:bg-slate-800">
+  <h2 class="mb-3 font-bold">{{ titre }}</h2>   <!-- titre du bloc -->
+  {% for ligne in lignes %}                     <!-- une barre par ligne -->
+    <div class="mb-3">
+      <div class="flex justify-between text-sm"> <!-- nom à gauche, montant à droite -->
+        <span>{{ ligne.nom }}</span>
+        <strong>{{ ligne.montant }} FCFA</strong>
+      </div>
+      <div class="mt-1 h-2 rounded bg-slate-200 dark:bg-slate-700"> <!-- fond gris -->
+        <div class="h-2 rounded bg-blue-500" style="width: {{ ligne.pourcentage }}%"></div> <!-- barre bleue -->
+      </div>
+    </div>
+  {% endfor %}
+</div>

@@ -7,22 +7,37 @@
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <style type="text/tailwindcss">
         @custom-variant dark (&:where(.dark, .dark *));
+        nav a { @apply rounded-lg px-3 py-2 hover:bg-white/10; }
+        nav a[aria-current] { @apply bg-white/15 font-semibold; }
     </style>
     <script>
         if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark');
     </script>
 </head>
 <body class="min-h-screen bg-stone-100 text-slate-800 md:flex dark:bg-slate-900 dark:text-slate-200">
-    <aside class="bg-blue-900 p-4 text-white md:min-h-screen md:w-60">
-        <p class="mb-4 text-lg font-bold">ESSIVIVI</p>
-        <nav class="flex flex-wrap gap-1 md:flex-col">
-            <a href="{% url 'tableau_de_bord' %}" class="rounded-lg bg-white/15 px-3 py-2">Tableau de bord</a>
-        </nav>
-    </aside>
+    <div id="voile" class="fixed inset-0 z-10 hidden bg-black/50 md:hidden"></div>
+        <aside id="menu" class="fixed inset-y-0 left-0 z-20 w-64 -translate-x-full overflow-y-auto bg-blue-900 p-4 text-white transition-transfom md:static md:min-h-screen md:w-60 md:translate-x-0">
+            <div class="mb-4 flex items-center justify-between">
+                <p class="text-lg font-bold">ESSIVIVI</p>
+                <button id="fermer" aria-label="Fermer le menu" class="px-2 text-2xl md:hidden">x</button>
+            </div>
+            <nav class="flex flex-col gap-1">
+                <a href="{% url 'tableau_de_bord' %}">Tableau de bord</a>
+                <a href="{% url 'commandes' %}">Commandes</a>
+                <a href="{% url 'agents' %}">Suivi des agents</a>
+                <a href="{% url 'clients' %}">Suivi des clients</a>
+                <a href="{% url 'points' %}">Points de dépôt</a>
+                <a href="{% url 'produits' %}">Produits & stocks</a>
+                <a href="{% url 'rapports' %}">Rapports</a>
+            </nav>
+        </aside>
 
     <main class="flex-1 p-4 md:p-8">
         <header class="mb-6 flex items-center justify-between gap-3">
-            <h1 class="text-2xl font-bold">{% block entete %}{% endblock %}</h1>
+            <div class="flex items-center gap-3">
+                <button id="ouvrir" aria-label="Ouvrir le menu" class="rounded-lg border border-slate-300 px-3 py-1 text-xl md:hidden dark:border-slate-700">☰</button>
+                <h1 class="text-2xl font-bold">{% block entete %}{% endblock %}</h1>
+            </div>
             <button id="theme" aria-label="Changer le thème" title="Changer de thème" class="rounded-lg border border-slate-300 p-2 dark:border-slate-700">
                 <!-- Thème clair -->
                 <svg class="size-5 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -38,10 +53,19 @@
     </main>
 
     <script>
+        document.querySelectorAll('nav a').forEach(a => {
+            if (a.pathname === location.pathname) a.setAttribute('aria-current', 'page');
+        });
         document.getElementById('theme').addEventListener('click', () => {
             const sombre = document.documentElement.classList.toggle('dark');
             localStorage.setItem('theme', sombre ? 'dark' : 'ligth');
         });
+        function basculerMenu() {
+            document.getElementById('menu').classList.toggle('-translate-x-full');
+            document.getElementById('voile').classList.toggle('hidden');
+        }
+        ['ouvrir', 'fermer', 'voile'].forEach(id =>
+            document.getElementById(id).addEventListener('click', basculerMenu));
     </script>
 </body>
 </html>

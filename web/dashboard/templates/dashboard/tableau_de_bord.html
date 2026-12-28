@@ -3,10 +3,39 @@
 {% block entete %} Tableau de bord {% endblock %}
 
 {% block contenu %}
-<div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+<div class="grid grid-cols-2 gap-4 lg:grid-cols-5">
     <div class="rounded-xl bg-white p-4 shadow dark:bg-slate-800">CA de la période<br><strong>{{ stats.ca_periode }} FCFA</strong></div>
     <div class="rounded-xl bg-white p-4 shadow dark:bg-slate-800">CA total<br><strong>{{ stats.ca_total }} FCFA</strong></div>
     <div class="rounded-xl bg-white p-4 shadow dark:bg-slate-800">Dépôts<br><strong>{{ stats.depots }}</strong></div>
     <div class="rounded-xl bg-white p-4 shadow dark:bg-slate-800">Agents actifs<br><strong>{{ stats.agents }}</strong></div>
+    <div class="rounded-xl bg-white p-4 shadow dark:bg-slate-800">Point le plus rentable<br><strong>{{ stats.meilleur_point }}</strong></div>
 </div>
+{% if alertes %}
+  <a href="{% url 'produits' %}" class="mt-4 block rounded-lg bg-amber-100 p-3 text-amber-900">
+    Stock bas :
+    {% for p in alertes %}{{ p.nom }}{% if not forloop.last %}, {% endif %}{% endfor %}
+  </a>
+{% endif %}
+
+<div class="mt-4 rounded-xl bg-white p-4 shadow dark:bg-slate-800">
+  <h2 class="mb-3 font-bold">Évolution du chiffre d'affaires</h2>
+  <div class="flex h-44 items-end gap-1">  <!-- barres côte à côte, alignées en bas -->
+    {% for j in evolution %}               <!-- une barre par jour -->
+      <div class="flex-1 rounded-t bg-blue-900 dark:bg-blue-500"
+           style="height: {{ j.hauteur }}%"
+           title="{{ j.jour }} : {{ j.montant }} FCFA"></div>
+    {% endfor %}
+  </div>
+  <div class="mt-1 flex gap-1 text-xs">    <!-- les dates sous les barres -->
+    {% for j in evolution %}
+      <span class="flex-1 text-center">{{ j.jour }}</span>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="mt-4 grid gap-4 lg:grid-cols-2">  <!-- deux colonnes sur grand écran -->
+  {% include 'dashboard/barres.html' with titre='Ventes par agent' lignes=ventes_agents %}
+  {% include 'dashboard/barres.html' with titre='Produits les plus vendus' lignes=produits_vendus %}
+</div>
+
 {% endblock %}
