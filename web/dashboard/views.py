@@ -23,3 +23,23 @@ def tableau_de_bord(request):
 
 def en_construction(request, titre):
     return render(request, 'dashboard/en_construction.html', {'titre':titre})
+
+def commandes(request):
+    statut = request.GET.get('statut', '')
+    liste = services.get_commandes()
+    if statut:
+        liste = [c for c in liste if c['statut'] == statut]
+
+    couleurs = {'En attente': 'bg-amber-100 text-amber-800',
+                'Confirmée': 'bg-blue-100 text-blue-800',
+                'En livraison': 'bg-violet-100 text-violet-800',
+                'Livrée': 'bg-emerald-100 text-emerald-800',
+                'Annulée': 'bg-red-100 text-red-800'}
+    for c in liste:
+        c['couleur'] = couleurs.get(c['statut'], '')           # couleur du badge
+        c['modifiable'] = c['statut'] in ('En attente', 'Confirmée')
+        for l in c['lignes']:
+            l['sous_total'] = l['qte'] * l['prix']             # pour le détail
+
+    return render(request, 'dashboard/commandes.html', {
+        'commandes': liste, 'statut': statut, 'statuts': list(couleurs)})

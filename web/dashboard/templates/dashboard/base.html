@@ -10,6 +10,9 @@
         nav a { @apply rounded-lg px-3 py-2 hover:bg-white/10; }
         nav a[aria-current] { @apply bg-white/15 font-semibold; }
         .champ { @apply mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800; }
+        .btn-petit { @apply rounded-md border border-slate-200 bg-white px-3 py-1 text-xs font-semibold dark:border-slate-700 dark:bg-slate-900; }
+        @page { size: A4 landscape; margin: 1cm; }
+        body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
     </style>
     <script>
         if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark');
@@ -17,7 +20,7 @@
 </head>
 <body class="min-h-screen bg-stone-100 text-slate-800 md:flex dark:bg-slate-900 dark:text-slate-200">
     <div id="voile" class="fixed inset-0 z-10 hidden bg-black/50 md:hidden"></div>
-        <aside id="menu" class="fixed inset-y-0 left-0 z-20 w-64 -translate-x-full overflow-y-auto bg-blue-900 p-4 text-white transition-transfom md:static md:min-h-screen md:w-60 md:translate-x-0">
+        <aside id="menu" class="fixed inset-y-0 left-0 z-20 w-64 -translate-x-full overflow-y-auto bg-blue-900 p-4 text-white transition-transform md:static md:min-h-screen md:w-60 md:translate-x-0 print:hidden">
             <div class="mb-4 flex items-center justify-between">
                 <p class="text-lg font-bold">ESSIVIVI</p>
                 <button id="fermer" aria-label="Fermer le menu" class="px-2 text-2xl md:hidden">x</button>
@@ -36,10 +39,10 @@
     <main class="flex-1 p-4 md:p-8">
         <header class="mb-6 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
-                <button id="ouvrir" aria-label="Ouvrir le menu" class="rounded-lg border border-slate-300 px-3 py-1 text-xl md:hidden dark:border-slate-700">☰</button>
+                <button id="ouvrir" aria-label="Ouvrir le menu" class="rounded-lg border border-slate-300 px-3 py-1 text-xl md:hidden dark:border-slate-700 print:hidden">☰</button>
                 <h1 class="text-2xl font-bold">{% block entete %}{% endblock %}</h1>
             </div>
-            <button id="theme" aria-label="Changer le thème" title="Changer de thème" class="rounded-lg border border-slate-300 p-2 dark:border-slate-700">
+            <button id="theme" aria-label="Changer le thème" title="Changer de thème" class="rounded-lg border border-slate-300 p-2 dark:border-slate-700 print:hidden">
                 <!-- Thème clair -->
                 <svg class="size-5 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                     <circle cx="12" cy="12" r="4"/>
@@ -59,7 +62,7 @@
         });
         document.getElementById('theme').addEventListener('click', () => {
             const sombre = document.documentElement.classList.toggle('dark');
-            localStorage.setItem('theme', sombre ? 'dark' : 'ligth');
+            localStorage.setItem('theme', sombre ? 'dark' : 'light');
         });
         function basculerMenu() {
             document.getElementById('menu').classList.toggle('-translate-x-full');

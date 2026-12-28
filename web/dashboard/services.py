@@ -69,3 +69,20 @@ def get_agents():
     
 def get_zones():
     return ['Douala', 'Yaoundé']
+
+def get_commandes():
+    commandes = [
+        {'ref': 'CMD-041', 'date': '28/12/2026', 'client': 'Bar Le Palmier', 'agent': '', 'statut': 'En attente',
+         'lignes': [{'produit': 'Bière 33 Export', 'qte': 24, 'prix': 1900},
+                    {'produit': 'Guinness', 'qte': 12, 'prix': 2500},
+                    {'produit': 'Eau minérale', 'qte': 6, 'prix': 1500}]},
+        {'ref': 'CMD-040', 'date': '28/12/2026', 'client': 'Restaurant Chez Mama', 'agent': 'K. Mbarga', 'statut': 'Confirmée',
+         'lignes': [{'produit': 'Guinness', 'qte': 12, 'prix': 2500},
+                    {'produit': 'Castel', 'qte': 6, 'prix': 2000}]},
+        {'ref': 'CMD-039', 'date': '27/12/2026', 'client': 'Bar La Paix', 'agent': 'M. Tchoumi', 'statut': 'Livrée',
+         'lignes': [{'produit': 'Castel', 'qte': 18, 'prix': 2000}]},
+    ]
+    for c in commandes:
+        total = sum(l['qte'] * l['prix'] for l in c['lignes'])
+        c['total'] = f'{total:,}'.replace(',', ' ')
+    return commandes
