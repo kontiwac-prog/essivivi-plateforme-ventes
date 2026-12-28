@@ -3,6 +3,45 @@
 {% block entete %} Tableau de bord {% endblock %}
 
 {% block contenu %}
+
+<form method="get" class="mb-4 flex flex-wrap items-end gap-3 text-sm">
+  <label>Période
+    <select name="periode" class="champ" onchange="this.form.submit()">
+      <option value="1" {% if filtres.periode == '1' %}selected{% endif %}>Aujourd'hui</option>
+      <option value="7" {% if filtres.periode == '7' %}selected{% endif %}>7 derniers jours</option>
+      <option value="30" {% if filtres.periode == '30' %}selected{% endif %}>30 derniers jours</option>
+      <option value="mois" {% if filtres.periode == 'mois' %}selected{% endif %}>Ce mois</option>
+      <option value="90" {% if filtres.periode == '90' %}selected{% endif %}>90 derniers jours</option>
+      <option value="perso" {% if filtres.periode == 'perso' %}selected{% endif %}>Personnalisée</option>
+    </select>
+  </label>
+
+  {% if filtres.periode == 'perso' %}
+    <label>Du <input type="date" name="du" value="{{ filtres.du }}" class="champ" onchange="this.form.submit()"></label>
+    <label>Au <input type="date" name="au" value="{{ filtres.au }}" class="champ" onchange="this.form.submit()"></label>
+  {% endif %}
+
+  <label>Agent
+    <select name="agent" class="champ" onchange="this.form.submit()">
+      <option value="">Tous les agents</option>
+      {% for a in agents %}
+        <option value="{{ a.id }}" {% if filtres.agent == a.id %}selected{% endif %}>{{ a.nom }}</option>
+      {% endfor %}
+    </select>
+  </label>
+
+  <label>Zone
+    <select name="zone" class="champ" onchange="this.form.submit()">
+      <option value="">Toutes les zones</option>
+      {% for z in zones %}
+        <option value="{{ z }}" {% if filtres.zone == z %}selected{% endif %}>{{ z }}</option>
+      {% endfor %}
+    </select>
+  </label>
+
+  <a href="{% url 'tableau_de_bord' %}" class="rounded-lg border border-slate-300 px-3 py-2 dark:border-slate-700">Réinitialiser</a>
+</form>
+
 <div class="grid grid-cols-2 gap-4 lg:grid-cols-5">
     <div class="rounded-xl bg-white p-4 shadow dark:bg-slate-800">CA de la période<br><strong>{{ stats.ca_periode }} FCFA</strong></div>
     <div class="rounded-xl bg-white p-4 shadow dark:bg-slate-800">CA total<br><strong>{{ stats.ca_total }} FCFA</strong></div>
@@ -38,4 +77,56 @@
   {% include 'dashboard/barres.html' with titre='Produits les plus vendus' lignes=produits_vendus %}
 </div>
 
+<div class="mt-4 rounded-xl bg-white p-4 shadow dark:bg-slate-800">
+  <h2 class="mb-3 font-bold">Carte des dépôts</h2>
+  <div id="carte" class="relative z-0 h-80 rounded-lg"></div>
+  <p class="mt-2 text-xs">Bleu : point de dépôt · Marron : agent</p>
+</div>
+
+<div class="mt-4 overflow-x-auto rounded-xl bg-white p-4 shadow dark:bg-slate-800">
+  <h2 class="mb-3 font-bold">Performance par agent</h2>
+  <table class="w-full text-left text-sm">
+    <thead>                                  <!-- les titres des colonnes -->
+      <tr class="border-b border-slate-200 dark:border-slate-700">
+        <th class="py-2">Agent</th>
+        <th>Zone</th>
+        <th>Dépôts</th>
+        <th>Montant</th>
+      </tr>
+    </thead>
+    <tbody>                                  <!-- les données -->
+      {% for a in performances %}            <!-- une ligne par agent -->
+        <tr class="border-b border-slate-100 dark:border-slate-700">
+          <td class="py-3">{{ a.nom }}</td>
+          <td>{{ a.zone }}</td>
+          <td>{{ a.depots }}</td>
+          <td>{{ a.montant }} FCFA</td>
+        </tr>
+      {% empty %}                            <!-- si la liste est vide -->
+        <tr><td colspan="4" class="py-3">Aucune donnée</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+{{ points_carte|json_script:"donnees-carte" }}  <!-- passe les données Python au JavaScript -->
+<script>
+  const points = JSON.parse(document.getElementById('donnees-carte').textContent);
+  const carte = L.map('carte');                    // crée la carte
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap',                // mention obligatoire
+    referrerPolicy: 'strict-origin-when-cross-origin'  // sinon les images peuvent être refusées
+  }).addTo(carte);
+
+  points.forEach(p => {                            // un rond par point
+    const nom = document.createElement('span');
+    nom.textContent = p.nom;
+    L.circleMarker([p.lat, p.lng], { color: p.type === 'agent' ? '#6F4E37' : '#1E3A8A' })
+      .bindPopup(nom)                              // le nom s'affiche au clic
+      .addTo(carte);
+  });
+  carte.fitBounds(points.map(p => [p.lat, p.lng]), { padding: [20, 20] });  // cadre tous les points
+</script>
 {% endblock %}

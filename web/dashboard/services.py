@@ -43,3 +43,29 @@ def get_meilleurs_produits():
         ('Eau minérale', 187500),
         ('Castel', 82000)
     ])
+    
+def get_points_carte():
+    return [
+        {'nom': 'Bar Le Palmier', 'lat': 4.0511, 'lng': 9.7679, 'type': 'point'},
+        {'nom': 'Restaurant Chez Mama', 'lat': 4.0180, 'lng': 9.6990, 'type': 'point'},
+        {'nom': 'Cafette Du Coin', 'lat': 4.0730, 'lng': 9.6680, 'type': 'point'},
+        {'nom': 'Bar La Paix', 'lat': 3.8940, 'lng': 11.5120, 'type': 'point'},
+        {'nom': 'K. Mbarga', 'lat': 4.0400, 'lng': 9.7400, 'type': 'agent'},
+        {'nom': 'M. Tchoumi', 'lat': 3.8667, 'lng': 11.5167, 'type': 'agent'},
+        {'nom': 'T. Ngo', 'lat': 4.0300, 'lng': 9.6900, 'type': 'agent'},
+    ]
+
+def get_performance_agents():
+    return[
+        {'nom': 'T. Ngo', 'zone': 'Douala', 'depots': 12, 'montant': '419 200'},
+        {'nom': 'K. Mbarga', 'zone': 'Douala', 'depots': 8, 'montant': '185 200'},
+        {'nom': 'M. Tchoumi', 'zone': 'Yaoundé', 'depots': 4, 'montant': '108 000'},
+    ]
+    
+def get_agents():
+    return [{'id': '1', 'nom': 'K. Mbarga'},
+            {'id': '2', 'nom': 'M. Tchoumi'},
+            {'id': '3', 'nom': 'T. Ngo'}]
+    
+def get_zones():
+    return ['Douala', 'Yaoundé']

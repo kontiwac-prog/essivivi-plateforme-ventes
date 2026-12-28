@@ -9,6 +9,7 @@
         @custom-variant dark (&:where(.dark, .dark *));
         nav a { @apply rounded-lg px-3 py-2 hover:bg-white/10; }
         nav a[aria-current] { @apply bg-white/15 font-semibold; }
+        .champ { @apply mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800; }
     </style>
     <script>
         if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark');
