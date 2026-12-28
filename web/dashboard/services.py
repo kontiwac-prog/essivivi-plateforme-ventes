@@ -99,3 +99,19 @@ def get_suivi_agents():
          'tel': '+237 6 92 33 44 55', 'lat': 4.0300, 'lng': 9.6900, 'vu': 'il y a 1 h', 'statut': 'Actif',
          'derniers': [{'date': '28/12', 'point': 'Cafette Du Coin', 'montant': '22 800'}]},
     ]
+    
+def get_clients():
+    return [
+        {'id': 1, 'nom': 'Bar Le Palmier', 'tel': '+237 6 99 00 11 22', 'adresse': 'Akwa, Douala',
+         'depots': 9, 'ca': '268 400', 'dernier': '28/12', 'type': 'Bar', 'gps': '4.0511, 9.7679',
+         'produits': preparer_barres([('Guinness', 150000), ('Bière 33 Export', 118400)])},
+        {'id': 2, 'nom': 'Restaurant Chez Mama', 'tel': '+237 6 77 22 33 44', 'adresse': 'Bonapriso, Douala',
+         'depots': 7, 'ca': '231 000', 'dernier': '28/12', 'type': 'Restaurant', 'gps': '4.0180, 9.6990',
+         'produits': preparer_barres([('Bière 33 Export', 140000), ('Castel', 91000)])},
+        {'id': 3, 'nom': 'Cafette Du Coin', 'tel': '+237 6 55 66 77 88', 'adresse': 'Bonabéri, Douala',
+         'depots': 5, 'ca': '133 000', 'dernier': '27/12', 'type': 'Cafette', 'gps': '4.0730, 9.6680',
+         'produits': preparer_barres([('Eau minérale', 90000), ('Guinness', 43000)])},
+        {'id': 4, 'nom': 'Bar La Paix', 'tel': '+237 6 70 12 34 56', 'adresse': 'Bastos, Yaoundé',
+         'depots': 3, 'ca': '80 000', 'dernier': '27/12', 'type': 'Bar', 'gps': '3.8940, 11.5120',
+         'produits': preparer_barres([('Castel', 80000)])},
+    ]

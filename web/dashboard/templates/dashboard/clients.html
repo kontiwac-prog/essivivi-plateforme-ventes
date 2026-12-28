@@ -1,0 +1,70 @@
+{% extends 'dashboard/base.html' %}
+{% block titre %}Suivi des clients{% endblock %}
+{% block entete %}Suivi des clients{% endblock %}
+
+{% block contenu %}
+<div class="rounded-xl bg-white p-4 shadow dark:bg-slate-800">
+  <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <input id="recherche" type="search" placeholder="Rechercher un client…" class="champ w-full max-w-xs print:hidden">
+    <div class="flex gap-2 print:hidden">
+      <button id="csv" class="btn-petit">Excel (CSV)</button>
+      <button class="btn-petit" onclick="window.print()">PDF / Imprimer</button>
+    </div>
+  </div>
+  <div id="barre" class="mb-3 hidden items-center gap-2 rounded-lg bg-blue-500/10 px-3 py-2 text-sm print:hidden">
+    <strong id="nombre"></strong>
+    <button class="btn-petit" onclick="document.getElementById('csv').click()">Exporter la sélection</button>
+  </div>
+  <div class="overflow-x-auto">
+    <table id="tableau" class="w-full text-left text-sm [&_th]:px-2 [&_td]:px-2">
+      <thead class="text-xs uppercase text-slate-500">
+        <tr class="border-b border-slate-200 dark:border-slate-700">
+          <th class="py-2 print:hidden"><input type="checkbox" id="tout" aria-label="Tout sélectionner"></th>
+          <th>Client</th><th>Téléphone</th><th>Adresse</th><th>Dépôts</th><th>CA</th><th>Dernier dépôt</th>
+          <th class="print:hidden">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in liste %}
+          <tr class="border-b border-slate-100 dark:border-slate-700">
+            <td class="py-3 print:hidden"><input type="checkbox" class="choix" aria-label="Sélectionner"></td>
+            <td>{{ c.nom }}</td><td>{{ c.tel }}</td><td>{{ c.adresse }}</td><td>{{ c.depots }}</td><td>{{ c.ca }} FCFA</td><td>{{ c.dernier }}</td>
+            <td class="print:hidden"><button class="btn-petit" data-detail="client-{{ c.id }}">Détails</button></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8" class="py-3">Aucun client</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% for c in liste %}
+  <dialog id="client-{{ c.id }}" class="m-auto w-full max-w-md rounded-xl p-5 dark:bg-slate-800 dark:text-slate-200">
+    <h2 class="text-lg font-bold">{{ c.nom }}</h2>
+    <p class="my-2 text-sm">{{ c.tel }} · {{ c.adresse }}<br>{{ c.ca }} FCFA de CA · {{ c.depots }} dépôts · dernier : {{ c.dernier }}</p>
+    <h3 class="font-semibold">Point de dépôt</h3>
+    <p class="mb-3 text-sm">{{ c.type }} · {{ c.gps }}</p>
+    {% include 'dashboard/barres.html' with titre='Produits les plus achetés' lignes=c.produits %}
+    <h3 class="mt-3 font-semibold">Commandes</h3>
+    <ul class="text-sm">
+      {% for x in c.commandes %}
+        <li class="flex justify-between py-1"><span>{{ x.ref }} · {{ x.date }} · {{ x.statut }}</span><span>{{ x.total }} FCFA</span></li>
+      {% empty %}
+        <li>Aucune commande</li>
+      {% endfor %}
+    </ul>
+    <form method="dialog" class="mt-3 text-right"><button class="btn-petit">Fermer</button></form>
+  </dialog>
+{% endfor %}
+
+{% include 'dashboard/tableau_js.html' with fichier='clients' %}
+<script>
+  // masque les lignes qui ne contiennent pas le texte tapé
+  document.getElementById('recherche').addEventListener('input', e => {
+    const texte = e.target.value.toLowerCase();
+    document.querySelectorAll('#tableau tbody tr').forEach(l =>
+      l.hidden = !l.innerText.toLowerCase().includes(texte));
+  });
+</script>
+{% endblock %}

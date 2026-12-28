@@ -57,3 +57,10 @@ def agents(request):
     return render(request, 'dashboard/agents.html', {
         'liste': liste, 'filtres': filtres, 'points_carte': points,
         'agents': services.get_agents(), 'zones': services.get_zones()})
+    
+def clients(request):
+    liste = services.get_clients()
+    commandes = services.get_commandes()
+    for c in liste:    # on rattache à chaque client ses commandes
+        c['commandes'] = [x for x in commandes if x['client'] == c['nom']]
+    return render(request, 'dashboard/clients.html', {'liste': liste})

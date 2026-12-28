@@ -12,11 +12,11 @@
     tout.checked = n > 0 && n === cases.length;
     tout.indeterminate = n > 0 && n < cases.length;
   }
-  tout.addEventListener('change', () => { cases.forEach(c => c.checked = tout.checked); majBarre(); });
+  tout.addEventListener('change', () => { cases.filter(c => !c.closest('tr').hidden).forEach(c => c.checked = tout.checked); majBarre(); });
   cases.forEach(c => c.addEventListener('change', majBarre));
 
   document.getElementById('csv').addEventListener('click', () => {
-    let lignes = [...document.querySelectorAll('#tableau tbody tr')];
+    let lignes = [...document.querySelectorAll('#tableau tbody tr')].filter(l => .l.hidden);
     const cochees = lignes.filter(l => l.querySelector('.choix:checked'));
     if (cochees.length) lignes = cochees;
     lignes.unshift(document.querySelector('#tableau thead tr'));
