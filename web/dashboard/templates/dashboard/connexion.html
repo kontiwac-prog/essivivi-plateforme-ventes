@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ESSIVIVI - Connexion</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style type="text/tailwindcss">
+        @custom-variant dark (&:where(.dark, .dark *));
+        .saisie { @apply mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900; }
+        .principal { @apply w-full rounded-lg bg-blue-900 py-2.5 text-sm font-semibold text-white hover:bg-blue-700; }
+    </style>
+    <script>
+        if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark');
+    </script>
+</head>
+<body class="grid min-h-screen place-items-center bg-linear-135 from-blue-900 via-blue-500 to-amber-200 p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white p-8 text-slate-800 shadow-2xl dark:bg-slate-800 dark:text-slate-200">
+        <div class="mb-6 text-center">
+            <div class="mx-auto mb-3 grid size-14 place-items-center rounded-2xl bg-blue-900 text-2xl font-bold text-white">E</div>
+            <h1 class="text-xl font-bold">ESSIVIVI</h1>
+            <p class="text-sm text-slate-500">Plateforme de gestion des dépôts des boissons</p>
+        </div>
+
+        <!-- ÉTAPE 1 : email et mot de passe -->
+        <form id="connexion" method="post" class="space-y-3">
+            <label class="block text-xs font-semibold">Email professionnel
+                <input type="email" class="saisie" placeholder="responsable@essivivi.tg" required>
+            </label>
+            <label class="block text-xs font-semibold">Mot de passe
+                <input type="password" class="saisie" placeholder="••••••••" required>
+            </label>
+            <button class="principal">Se connecter</button>
+            <button type="button" id="oublie" class="w-full text-sm text-blue-500">Mot de passe oublié ?</button>
+        </form>
+
+        <!-- ÉTAPE 2 : code à 6 chiffres (cachée au début) -->
+        <form id="verification" method="post" class="hidden">
+            <p class="text-center text-sm">Saisissez le code à 6 chiffres</p>
+            <div class="my-4 flex justify-center gap-2">
+                {% for i in "123456" %}
+                <input class="chiffre w-11 rounded-lg border border-slate-300 py-2 text-center text-lg dark:border-slate-700 dark:bg-slate-900" inputmode="numeric" maxlength="1" aria-label="Chiffre {{ i }}">
+                {% endfor %}
+            </div>
+            <p class="text-center text-sm text-slate-500">Temps restant : <strong id="temps"></strong></p>
+            <p class="mb-2 text-center text-xs text-amber-600">Code de démonstration : <span id="demo"></span></p>
+            <p id="erreur" class="mb-2 text-center text-sm text-red-600"></p>
+            <button class="principal">Vérifier</button>
+            <button type="button" id="renvoyer" class="mt-2 w-full rounded-lg border border-slate-300 py-2 text-sm font-semibold dark:border-slate-700">Renvoyer le code</button>
+            <button type="button" id="retour" class="mt-3 w-full text-sm text-slate-500">← Retour</button>
+        </form>
+    </div>
+
+    <script>
+        const connexion = document.getElementById('connexion');
+        const verification = document.getElementById('verification');
+        const chiffres = [...document.querySelectorAll('.chiffre')];
+        const erreur = document.getElementById('erreur');
+        let code, restant, essais, minuteur;
+
+        // crée un nouveau code et relance le compte à rebours de 5 minutes
+        function nouveauCode() {
+            code = String(Math.floor(100000 + Math.random() * 900000));
+            document.getElementById('demo').textContent = code;
+            restant = 300;
+            essais = 5;
+            erreur.textContent = '';
+            chiffres.forEach(c => c.value = '');
+            chiffres[0].focus();
+            clearInterval(minuteur);
+            afficherTemps();
+            minuteur = setInterval(() => {
+                restant--;
+                afficherTemps();
+                if (restant === 0) {
+                    clearInterval(minuteur);
+                    erreur.textContent = 'Code expiré : demandez un nouveau code.';
+                }
+            }, 1000);
+        }
+
+        function afficherTemps() {
+            const secondes = String(restant % 60).padStart(2, '0');
+            document.getElementById('temps').textContent = Math.floor(restant / 60) + ':' + secondes;
+        }
+
+        // étape 1 → étape 2
+        connexion.addEventListener('submit', e => {
+            e.preventDefault();
+            connexion.classList.add('hidden');
+            verification.classList.remove('hidden');
+            nouveauCode();
+        });
+
+        // on passe automatiquement à la case suivante
+        chiffres.forEach((c, i) => {
+            c.addEventListener('input', () => {
+                c.value = c.value.replace(/\D/g, '');
+                if (c.value && i < 5) chiffres[i + 1].focus();
+            });
+            c.addEventListener('keydown', e => {
+                if (e.key === 'Backspace' && !c.value && i > 0) chiffres[i - 1].focus();
+            });
+        });
+
+        // permet de coller les 6 chiffres d'un coup
+        verification.addEventListener('paste', e => {
+            e.preventDefault();
+            const texte = e.clipboardData.getData('text').replace(/\D/g, '');
+            chiffres.forEach((c, i) => c.value = texte[i] || '');
+        });
+
+        verification.addEventListener('submit', e => {
+            e.preventDefault();
+            if (restant === 0 || essais === 0) {
+                erreur.textContent = 'Code expiré ou bloqué : demandez un nouveau code.';
+                return;
+            }
+            if (chiffres.map(c => c.value).join('') === code) {
+                location.href = "{% url 'tableau_de_bord' %}";
+            } else {
+                essais--;
+                erreur.textContent = 'Code incorrect. Essais restants : ' + essais;
+            }
+        });
+
+        document.getElementById('renvoyer').addEventListener('click', nouveauCode);
+        document.getElementById('retour').addEventListener('click', () => {
+            clearInterval(minuteur);
+            verification.classList.add('hidden');
+            connexion.classList.remove('hidden');
+        });
+        document.getElementById('oublie').addEventListener('click', () =>
+            alert("La réinitialisation du mot de passe se fera avec l'API."));
+    </script>
+</body>
+</html>

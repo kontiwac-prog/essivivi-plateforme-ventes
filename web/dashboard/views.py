@@ -4,6 +4,9 @@ from .services import get_produits, get_stock_agents, get_agents, get_mouvements
 from datetime import date, timedelta
 
 
+def connexion(request):
+    return render(request, 'dashboard/connexion.html')
+
 def tableau_de_bord(request):
     filtres = {
         'periode': request.GET.get('periode', '7'),   # '7' par défaut
