@@ -1,6 +1,14 @@
-from . import services
+from django.urls import reverse
+
+from .services import get_produits, get_commandes
+
 
 def notifications(request):
-    notes = [f"Stock bas : {p['nom']}" for p in services.get_stock_bas()]
-    notes += [f"{c['ref']} en attente" for c in services.get_commandes() if c['statut'] == 'En attente']
-    return {'notifications': notes}
+    liste = []
+    for p in get_produits():
+        if p['stock'] <= p['seuil']:
+            liste.append({'texte': f"Stock bas : {p['nom']} ({p['stock']})", 'lien': reverse('produits'), 'produit': p['nom']})
+    for c in get_commandes():
+        if 'attente' in c['statut'].lower():
+            liste.append({'texte': f"Commande {c['ref']} en attente", 'lien': reverse('commandes')})
+    return {'notifications': liste}

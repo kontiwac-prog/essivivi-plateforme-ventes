@@ -6,7 +6,7 @@ urlpatterns = [
     path('commandes/', views.commandes, name='commandes'),
     path('agents/', views.agents, name='agents'),
     path('clients/', views.clients, name='clients'),
-    path('points/', views.en_construction, {'titre': 'Points de dépôt'}, name='points'),
-    path('produits/', views.en_construction, {'titre': 'Produits & stocks'}, name='produits'),
-    path('rapports/', views.en_construction, {'titre': 'Rapports'}, name='rapports'),
+    path('points/', views.points, name='points'),
+    path('produits/', views.produits, name='produits'),
+    path('rapports/', views.rapports, name='rapports'),
 ]

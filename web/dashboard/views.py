@@ -1,5 +1,8 @@
 from django.shortcuts import render
 from .import services
+from .services import get_produits, get_stock_agents, get_agents, get_mouvements, get_ventes, get_zones
+from datetime import date, timedelta
+
 
 def tableau_de_bord(request):
     filtres = {
@@ -42,7 +45,7 @@ def commandes(request):
             l['sous_total'] = l['qte'] * l['prix']             # pour le détail
 
     return render(request, 'dashboard/commandes.html', {
-        'commandes': liste, 'statut': statut, 'statuts': list(couleurs)})
+        'commandes': liste, 'statut': statut, 'agents': get_agents(), 'statuts': list(couleurs)})
     
 def agents(request):
     filtres = {'periode': request.GET.get('periode', '7'),
@@ -61,6 +64,133 @@ def agents(request):
 def clients(request):
     liste = services.get_clients()
     commandes = services.get_commandes()
-    for c in liste:    # on rattache à chaque client ses commandes
+    depots = services.get_derniers_depots()
+    couleurs = {'En attente': 'bg-amber-100 text-amber-800',
+                'Confirmée': 'bg-blue-100 text-blue-800',
+                'En livraison': 'bg-violet-100 text-violet-800',
+                'Livrée': 'bg-emerald-100 text-emerald-800',
+                'Annulée': 'bg-red-100 text-red-800'}
+    for c in commandes:
+        c['couleur'] = couleurs.get(c['statut'], '')
+    for c in liste:    # on rattache à chaque client ses commandes et ses dépôts
         c['commandes'] = [x for x in commandes if x['client'] == c['nom']]
+        c['derniers'] = depots.get(c['id'], [])
     return render(request, 'dashboard/clients.html', {'liste': liste})
+
+def points(request):
+    filtres = {'periode': request.GET.get('periode', '7'),
+               'agent': request.GET.get('agent', ''),
+               'zone': request.GET.get('zone', '')}
+    liste = services.get_points()
+    if filtres['zone']:
+        liste = [p for p in liste if p['zone'] == filtres['zone']]
+    liste.sort(key=lambda p: p['ca'], reverse=True)    # le plus rentable en premier
+    for p in liste:
+        p['montant'] = f"{p['ca']:,}".replace(',', ' ')
+    carte = [{'nom': p['nom'], 'lat': p['lat'], 'lng': p['lng'], 'type': 'point'} for p in liste]
+    return render(request, 'dashboard/points.html', {
+        'liste': liste, 'filtres': filtres, 'points_carte': carte,
+        'agents': services.get_agents(), 'zones': services.get_zones()})
+    
+def produits(request):
+    liste = get_produits()
+    stock_agents = get_stock_agents()
+
+    entrepot = 0
+    chez_agents = 0
+    valeur = 0
+    categories = {}
+    for p in liste:
+        dehors = sum(a.get(p['id'], 0) for a in stock_agents.values())
+        p['agents'] = dehors
+        p['total'] = p['stock'] + dehors
+        p['rupture'] = p['stock'] <= p['seuil']
+
+        entrepot += p['stock']
+        chez_agents += dehors
+        valeur += p['total'] * p['prix']
+
+        c = categories.setdefault(p['categorie'], {'entrepot': 0, 'agents': 0, 'total': 0})
+        c['entrepot'] += p['stock']
+        c['agents'] += dehors
+        c['total'] += p['total']
+
+    lignes_agents = []
+    for agent in get_agents():
+        stock = stock_agents.get(agent['id'], {})
+        details = [{'nom': p['nom'], 'qte': stock[p['id']]} for p in liste if stock.get(p['id'], 0) > 0]
+        lignes_agents.append({'nom': agent['nom'], 'details': details, 'total': sum(d['qte'] for d in details)})
+
+    cartes = [
+        ('Stock total (unités)', entrepot + chez_agents),
+        ('En entrepôt', entrepot),
+        ('Chez les agents', chez_agents),
+        ('Valeur du stock', f"{valeur:,}".replace(',', ' ') + ' FCFA'),
+    ]
+
+    return render(request, 'dashboard/produits.html', {
+        'cartes': cartes,
+        'produits': liste,
+        'fichier': 'stock',
+        'categories': categories,
+        'lignes_agents': lignes_agents,
+        'mouvements': get_mouvements(),
+    })
+    
+def fr(iso):   # 2026-12-29 devient 29/12/2026
+    return '/'.join(reversed(iso.split('-')))
+
+
+def rapports(request):
+    periodes = [('1', "Aujourd'hui"), ('7', '7 derniers jours'), ('30', '30 derniers jours'),
+                ('mois', 'Ce mois'), ('90', '90 derniers jours'), ('perso', 'Personnalisée')]
+    types = [('ventes', 'Ventes détaillées'), ('agents', 'Performance des agents'),
+             ('points', 'Rentabilité des points'), ('produits', 'Ventes par produit')]
+
+    periode = request.GET.get('periode', '7')
+    type_rapport = request.GET.get('type', 'ventes')
+    agent = request.GET.get('agent', '')
+    zone = request.GET.get('zone', '')
+
+    aujourdhui = date.today()
+    jours = {'1': 1, '7': 7, '30': 30, '90': 90}.get(periode, 7)
+    du = (aujourdhui - timedelta(days=jours - 1)).isoformat()
+    au = aujourdhui.isoformat()
+    if periode == 'mois':
+        du = aujourdhui.replace(day=1).isoformat()
+    if periode == 'perso':
+        du = request.GET.get('du') or du
+        au = request.GET.get('au') or au
+
+    ventes = [
+        v for v in get_ventes()
+        if du <= v['date'] <= au
+        and (not agent or v['agent'] == agent) and (not zone or v['zone'] == zone)
+    ]
+
+    if type_rapport == 'ventes':
+        entetes = ['Date', 'Point', 'Agent', 'Produit', 'Qté', 'Montant']
+        lignes = [[fr(v['date']), v['point'], v['agent'], v['produit'], v['qte'], v['montant']] for v in ventes]
+    else:
+        cle = {'agents': 'agent', 'points': 'point'}.get(type_rapport, 'produit')
+        groupes = {}
+        for v in ventes:
+            g = groupes.setdefault(v[cle], [0, 0, 0])
+            g[0] += 1
+            g[1] += v['qte']
+            g[2] += v['montant']
+        entetes = ['Nom', 'Dépôts', 'Quantité', 'Montant']
+        lignes = [[nom, *g] for nom, g in sorted(groupes.items(), key=lambda x: x[1][2], reverse=True)]
+
+    return render(request, 'dashboard/rapports.html', {
+        'filtres': {'periode': periode, 'type': type_rapport, 'agent': agent, 'zone': zone, 'du': du, 'au': au},
+        'periodes': periodes,
+        'types': types,
+        'titre': dict(types).get(type_rapport, 'Ventes détaillées'),
+        'du_fr': fr(du),
+        'au_fr': fr(au),
+        'agents': get_agents(),
+        'zones': get_zones(),
+        'entetes': entetes,
+        'lignes': lignes,
+    })

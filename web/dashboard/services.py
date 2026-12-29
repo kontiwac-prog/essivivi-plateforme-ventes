@@ -103,15 +103,72 @@ def get_suivi_agents():
 def get_clients():
     return [
         {'id': 1, 'nom': 'Bar Le Palmier', 'tel': '+237 6 99 00 11 22', 'adresse': 'Akwa, Douala',
-         'depots': 9, 'ca': '268 400', 'dernier': '28/12', 'type': 'Bar', 'gps': '4.0511, 9.7679',
+         'depots': 9, 'ca': '268 400', 'dernier': '28/12/2026', 'type': 'Bar', 'gps': '4.0511, 9.7679',
          'produits': preparer_barres([('Guinness', 150000), ('Bière 33 Export', 118400)])},
         {'id': 2, 'nom': 'Restaurant Chez Mama', 'tel': '+237 6 77 22 33 44', 'adresse': 'Bonapriso, Douala',
-         'depots': 7, 'ca': '231 000', 'dernier': '28/12', 'type': 'Restaurant', 'gps': '4.0180, 9.6990',
+         'depots': 7, 'ca': '231 000', 'dernier': '28/12/2026', 'type': 'Restaurant', 'gps': '4.0180, 9.6990',
          'produits': preparer_barres([('Bière 33 Export', 140000), ('Castel', 91000)])},
         {'id': 3, 'nom': 'Cafette Du Coin', 'tel': '+237 6 55 66 77 88', 'adresse': 'Bonabéri, Douala',
-         'depots': 5, 'ca': '133 000', 'dernier': '27/12', 'type': 'Cafette', 'gps': '4.0730, 9.6680',
+         'depots': 5, 'ca': '133 000', 'dernier': '27/12/2026', 'type': 'Cafette', 'gps': '4.0730, 9.6680',
          'produits': preparer_barres([('Eau minérale', 90000), ('Guinness', 43000)])},
         {'id': 4, 'nom': 'Bar La Paix', 'tel': '+237 6 70 12 34 56', 'adresse': 'Bastos, Yaoundé',
-         'depots': 3, 'ca': '80 000', 'dernier': '27/12', 'type': 'Bar', 'gps': '3.8940, 11.5120',
+         'depots': 3, 'ca': '80 000', 'dernier': '27/12/2026', 'type': 'Bar', 'gps': '3.8940, 11.5120',
          'produits': preparer_barres([('Castel', 80000)])},
+    ]
+    
+def get_points():
+    # plus tard : GET sur l'API
+    return [
+        {'id': 1, 'nom': 'Bar Le Palmier', 'type': 'Bar', 'zone': 'Douala', 'adresse': 'Akwa, Douala',
+         'lat': 4.0511, 'lng': 9.7679, 'ca': 268400},
+        {'id': 2, 'nom': 'Restaurant Chez Mama', 'type': 'Restaurant', 'zone': 'Douala', 'adresse': 'Bonapriso, Douala',
+         'lat': 4.0180, 'lng': 9.6990, 'ca': 231000},
+        {'id': 3, 'nom': 'Cafette Du Coin', 'type': 'Cafette', 'zone': 'Douala', 'adresse': 'Bonabéri, Douala',
+         'lat': 4.0730, 'lng': 9.6680, 'ca': 133000},
+        {'id': 4, 'nom': 'Bar La Paix', 'type': 'Bar', 'zone': 'Yaoundé', 'adresse': 'Bastos, Yaoundé',
+         'lat': 3.8940, 'lng': 11.5120, 'ca': 80000},
+    ]
+    
+def get_derniers_depots():
+    # clé = id du client ; chaque dépôt : (date, produit, quantité, montant)
+    return {
+        1: [('28/12/2026', 'Bière 33 Export', 24, '45 600'), ('26/12/2026', 'Guinness', 12, '30 000')],
+        2: [('28/12/2026', 'Castel', 18, '36 000'), ('25/12/2026', 'Bière 33 Export', 12, '22 800')],
+        3: [('27/12/2026', 'Eau minérale', 10, '15 000'), ('23/12/2026', 'Guinness', 8, '20 000')],
+        4: [('27/12/2026', 'Castel', 18, '36 000')],
+    }
+    
+def get_produits():
+    return [
+        {'id': 1, 'nom': 'Bière 33 Export', 'categorie': 'Bières', 'prix': 1900, 'stock': 420, 'seuil': 150},
+        {'id': 2, 'nom': 'Guinness', 'categorie': 'Bières', 'prix': 2500, 'stock': 96, 'seuil': 120},
+        {'id': 3, 'nom': 'Castel', 'categorie': 'Bières', 'prix': 2000, 'stock': 260, 'seuil': 100},
+        {'id': 4, 'nom': 'Eau minérale (pack)', 'categorie': 'Eaux', 'prix': 1500, 'stock': 40, 'seuil': 80},
+    ]
+
+def get_stock_agents():
+    return {
+        '1': {1: 48, 2: 24, 3: 36},
+        '2': {1: 30, 3: 24, 4: 12},
+        '3': {2: 12, 4: 20},
+    }
+    
+def get_mouvements():
+    return [
+        {'date': '28/12/2026', 'produit': 'Castel', 'type': 'Entrée', 'qte': 100, 'agent': ''},
+        {'date': '27/12/2026', 'produit': 'Guinness', 'type': 'Sortie', 'qte': 48, 'agent': ''},
+    ]
+    
+def get_ventes():
+    from datetime import date, timedelta
+
+    def jour(n):   # la date d'il y a n jours
+        return (date.today() - timedelta(days=n)).isoformat()
+
+    return [
+        {'date': jour(1), 'point': 'Bar Le Palmier', 'agent': 'K. Mbarga', 'zone': 'Douala', 'produit': 'Bière 33 Export', 'qte': 24, 'montant': 45600},
+        {'date': jour(1), 'point': 'Restaurant Chez Mama', 'agent': 'T. Ngo', 'zone': 'Douala', 'produit': 'Eau minérale (pack)', 'qte': 10, 'montant': 15000},
+        {'date': jour(2), 'point': 'Bar La Paix', 'agent': 'M. Tchoumi', 'zone': 'Yaoundé', 'produit': 'Guinness', 'qte': 12, 'montant': 30000},
+        {'date': jour(3), 'point': 'Cafette Du Coin', 'agent': 'K. Mbarga', 'zone': 'Douala', 'produit': 'Castel', 'qte': 36, 'montant': 72000},
+        {'date': jour(6), 'point': 'Bar Le Palmier', 'agent': 'T. Ngo', 'zone': 'Douala', 'produit': 'Guinness', 'qte': 24, 'montant': 60000},
     ]

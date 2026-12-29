@@ -1,0 +1,325 @@
+{% extends 'dashboard/base.html' %}
+
+{% block titre %}Produits &amp; stocks{% endblock %}
+{% block entete %}Produits &amp; stocks{% endblock %}
+
+{% block contenu %}
+<div class="mb-5 grid grid-cols-2 gap-3 xl:grid-cols-4">
+  {% for titre, valeur in cartes %}
+  <div class="rounded-xl border-l-4 border-sky-500 bg-white p-4 shadow dark:bg-slate-800">
+    <span class="text-xs text-slate-500">{{ titre }}</span>
+    <strong class="block text-lg">{{ valeur }}</strong>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- STOCK PAR PRODUIT -->
+<section class="rounded-xl bg-white p-4 shadow dark:bg-slate-800">
+  <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <h2 class="font-semibold">Stock par produit</h2>
+    <div class="flex flex-wrap gap-2 print:hidden">
+      <button class="btn-petit" onclick="ouvrir('dlg-stock', {})">Ajouter du stock</button>
+      <button class="btn-petit" onclick="ouvrirProduit()">Ajouter un produit</button>
+      <button class="btn-petit" id="csv">Excel</button>
+      <button class="btn-petit" onclick="window.print()">PDF</button>
+    </div>
+  </div>
+
+  <div id="barre" class="mb-3 hidden items-center gap-2 rounded-lg bg-blue-500/10 px-3 py-2 text-sm print:hidden">
+    <strong id="nombre"></strong>
+    <button class="btn-petit" onclick="document.getElementById('csv').click()">Exporter la sélection</button>
+    <button class="btn-petit" onclick="supprimerSelection()">Supprimer</button>
+  </div>
+
+  <div class="overflow-x-auto">
+    <table id="tableau" class="w-full text-left text-sm [&_th]:px-2 [&_th]:py-2 [&_td]:px-2 [&_td]:py-2">
+      <thead>
+        <tr>
+          <th class="print:hidden"><input type="checkbox" id="tout"></th>
+          <th>Produit</th><th>Catégorie</th><th>Prix</th><th>Entrepôt</th>
+          <th>Agents</th><th>Total</th><th>État</th>
+          <th class="print:hidden">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in produits %}
+        <tr class="border-t border-slate-200 dark:border-slate-700" data-produit="{{ p.nom }}" data-seuil="{{ p.seuil }}">
+          <td class="print:hidden"><input type="checkbox" class="choix"></td>
+          <td>{{ p.nom }}</td>
+          <td>{{ p.categorie }}</td>
+          <td class="whitespace-nowrap">{{ p.prix }} FCFA</td>
+          <td class="entrepot">{{ p.stock }}</td>
+          <td>{{ p.agents }}</td>
+          <td><strong class="total">{{ p.total }}</strong></td>
+          <td class="etat">
+            {% if p.rupture %}
+            <span class="whitespace-nowrap rounded-full bg-red-100 px-2 py-1 text-xs text-red-700">Rupture proche</span>
+            {% else %}
+            <span class="rounded-full bg-green-100 px-2 py-1 text-xs text-green-700">OK</span>
+            {% endif %}
+          </td>
+          <td class="whitespace-nowrap print:hidden">
+            <button class="btn-petit" onclick="ouvrirMouvement(this)" data-nom="{{ p.nom }}">Mouvement</button>
+            <button class="btn-petit" onclick="ouvrirProduit(this)" data-nom="{{ p.nom }}" data-categorie="{{ p.categorie }}" data-prix="{{ p.prix }}" data-seuil="{{ p.seuil }}">Modifier</button>
+            <button class="btn-petit" onclick="supprimer(this)" data-nom="{{ p.nom }}">Supprimer</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- STOCK PAR CATÉGORIE -->
+<section class="mt-5 rounded-xl bg-white p-4 shadow dark:bg-slate-800">
+  <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <h2 class="font-semibold">Stock par catégorie</h2>
+    <button class="btn-petit print:hidden" onclick="ouvrirCategorie()">Ajouter une catégorie</button>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-sm [&_th]:px-2 [&_th]:py-2 [&_td]:px-2 [&_td]:py-2">
+      <thead>
+        <tr><th>Catégorie</th><th>Entrepôt</th><th>Agents</th><th>Total</th><th class="print:hidden">Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for nom, c in categories.items %}
+        <tr class="border-t border-slate-200 dark:border-slate-700">
+          <td>{{ nom }}</td><td>{{ c.entrepot }}</td><td>{{ c.agents }}</td><td>{{ c.total }}</td>
+          <td class="whitespace-nowrap print:hidden">
+            <button class="btn-petit" onclick="ouvrirCategorie(this)" data-nom="{{ nom }}">Modifier</button>
+            <button class="btn-petit" onclick="supprimer(this)" data-nom="{{ nom }}">Supprimer</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- STOCK PAR AGENT -->
+<section class="mt-5 rounded-xl bg-white p-4 shadow dark:bg-slate-800">
+  <h2 class="mb-3 font-semibold">Stock par agent commercial</h2>
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-sm [&_th]:px-2 [&_th]:py-2 [&_td]:px-2 [&_td]:py-2">
+      <thead>
+        <tr><th>Agent</th><th>Produits différents</th><th>Total</th><th class="print:hidden">Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for ligne in lignes_agents %}
+        <tr class="border-t border-slate-200 dark:border-slate-700">
+          <td>{{ ligne.nom }}</td>
+          <td>{{ ligne.details|length }}</td>
+          <td><strong>{{ ligne.total }}</strong></td>
+          <td class="print:hidden">
+            <button class="btn-petit" onclick="document.getElementById('agent-{{ forloop.counter }}').showModal()">Détails</button>
+
+            <dialog id="agent-{{ forloop.counter }}" class="m-auto w-full max-w-md rounded-xl p-4 dark:bg-slate-800 dark:text-slate-100">
+              <h3 class="mb-3 font-semibold">Stock de {{ ligne.nom }}</h3>
+              <div class="max-h-80 overflow-y-auto">
+                {% for d in ligne.details %}
+                <p class="flex justify-between border-t border-slate-200 py-2 dark:border-slate-700">
+                  <span>{{ d.nom }}</span><strong>{{ d.qte }}</strong>
+                </p>
+                {% empty %}
+                <p>Aucun produit.</p>
+                {% endfor %}
+              </div>
+              <form method="dialog" class="mt-3 text-right"><button class="btn-petit">Fermer</button></form>
+            </dialog>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- DERNIERS MOUVEMENTS -->
+<section class="mt-5 rounded-xl bg-white p-4 shadow dark:bg-slate-800">
+  <h2 class="mb-3 font-semibold">Derniers mouvements</h2>
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-sm [&_th]:px-2 [&_th]:py-2 [&_td]:px-2 [&_td]:py-2">
+      <thead>
+        <tr><th>Date</th><th>Produit</th><th>Type</th><th>Quantité</th><th>Agent</th></tr>
+      </thead>
+      <tbody id="mouvements">
+        {% for m in mouvements %}
+        <tr class="border-t border-slate-200 dark:border-slate-700">
+          <td>{{ m.date }}</td>
+          <td>{{ m.produit }}</td>
+          <td>{{ m.type }}</td>
+          <td>{{ m.qte }}</td>
+          <td>{{ m.agent|default:'—' }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5">Aucun mouvement.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- FENÊTRE PRODUIT -->
+<dialog id="dlg-produit" class="m-auto w-full max-w-md rounded-xl p-4 dark:bg-slate-800 dark:text-slate-100">
+  <h3 class="mb-3 font-semibold">Produit</h3>
+  <form method="dialog" onsubmit="attenteApi()" class="space-y-2">
+    <label class="block">Nom <input name="nom" class="champ w-full" required></label>
+    <label class="block">Catégorie
+      <select name="categorie" class="champ w-full">
+        {% for nom in categories %}<option>{{ nom }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="block">Prix (FCFA) <input name="prix" type="number" min="0" class="champ w-full" required></label>
+    <label class="block">Seuil d'alerte <input name="seuil" type="number" min="0" class="champ w-full" required></label>
+    <div class="flex justify-end gap-2">
+      <button type="button" class="btn-petit" onclick="this.closest('dialog').close()">Annuler</button>
+      <button class="btn-petit">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- FENÊTRE MOUVEMENT -->
+<dialog id="dlg-mouvement" class="m-auto w-full max-w-md rounded-xl p-4 dark:bg-slate-800 dark:text-slate-100">
+  <h3 class="mb-3 font-semibold">Mouvement de stock</h3>
+  <form method="dialog" onsubmit="attenteApi()" class="space-y-2">
+    <label class="block">Produit <input name="produit" class="champ w-full" readonly></label>
+    <label class="block">Type
+      <select name="type" class="champ w-full">
+        <option>Entrée</option><option>Sortie</option>
+        <option>Affectation à un agent</option><option>Retour</option>
+      </select>
+    </label>
+    <label class="block">Quantité <input name="qte" type="number" min="1" class="champ w-full" required></label>
+    <label class="block">Agent
+      <select name="agent" class="champ w-full">
+        <option value="">—</option>
+        {% for ligne in lignes_agents %}<option>{{ ligne.nom }}</option>{% endfor %}
+      </select>
+    </label>
+    <div class="flex justify-end gap-2">
+      <button type="button" class="btn-petit" onclick="this.closest('dialog').close()">Annuler</button>
+      <button class="btn-petit">Valider</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- FENÊTRE CATÉGORIE -->
+<dialog id="dlg-categorie" class="m-auto w-full max-w-md rounded-xl p-4 dark:bg-slate-800 dark:text-slate-100">
+  <h3 class="mb-3 font-semibold">Catégorie</h3>
+  <form method="dialog" onsubmit="attenteApi()" class="space-y-2">
+    <label class="block">Nom <input name="nom" class="champ w-full" required></label>
+    <div class="flex justify-end gap-2">
+      <button type="button" class="btn-petit" onclick="this.closest('dialog').close()">Annuler</button>
+      <button class="btn-petit">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- FENÊTRE AJOUT DE STOCK -->
+<dialog id="dlg-stock" class="m-auto w-full max-w-md rounded-xl p-4 dark:bg-slate-800 dark:text-slate-100">
+  <h3 class="mb-3 font-semibold">Ajouter du stock à l'entrepôt</h3>
+  <form method="dialog" onsubmit="ajouterStock(this)" class="space-y-2">
+    <label class="block">Produit
+      <select name="produit" class="champ w-full">
+        {% for p in produits %}<option>{{ p.nom }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="block">Quantité reçue <input name="qte" type="number" min="1" class="champ w-full" required></label>
+    <div class="flex justify-end gap-2">
+      <button type="button" class="btn-petit" onclick="this.closest('dialog').close()">Annuler</button>
+      <button class="btn-petit">Ajouter</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- FENÊTRE DE CONFIRMATION -->
+<dialog id="dlg-supprimer" class="m-auto w-full max-w-sm rounded-xl p-4 dark:bg-slate-800 dark:text-slate-100">
+  <h3 class="mb-2 font-semibold">Confirmer la suppression</h3>
+  <p id="texte-supprimer" class="mb-4 text-sm"></p>
+  <div class="flex justify-end gap-2">
+    <button class="btn-petit" onclick="this.closest('dialog').close()">Annuler</button>
+    <button class="rounded-lg bg-red-600 px-3 py-1.5 text-sm text-white" onclick="confirmerSuppression()">Supprimer</button>
+  </div>
+</dialog>
+
+<script>
+  // Vide le formulaire, le remplit, puis ouvre la fenêtre
+  function ouvrir(id, valeurs) {
+    const fenetre = document.getElementById(id);
+    const formulaire = fenetre.querySelector('form');
+    formulaire.reset();
+    for (const champ in valeurs) formulaire.elements[champ].value = valeurs[champ];
+    fenetre.showModal();
+  }
+  function ouvrirProduit(bouton) { ouvrir('dlg-produit', bouton ? bouton.dataset : {}); }
+  function ouvrirCategorie(bouton) { ouvrir('dlg-categorie', bouton ? bouton.dataset : {}); }
+  function ouvrirMouvement(bouton) { ouvrir('dlg-mouvement', { produit: bouton.dataset.nom }); }
+
+  let actionSuppression;   // ce qu'il faudra faire si on confirme
+
+  function demander(texte, action) {
+    document.getElementById('texte-supprimer').textContent = texte;
+    actionSuppression = action;
+    document.getElementById('dlg-supprimer').showModal();
+  }
+  function confirmerSuppression() {
+    actionSuppression();
+    document.getElementById('dlg-supprimer').close();
+  }
+  function supprimer(bouton) {
+    demander('Voulez-vous supprimer « ' + bouton.dataset.nom + ' » ?', () => bouton.closest('tr').remove());
+  }
+  function supprimerSelection() {
+    const cases = document.querySelectorAll('#tableau .choix:checked');
+    demander('Voulez-vous supprimer ' + cases.length + ' produit(s) ?', () => {
+      cases.forEach(c => c.closest('tr').remove());
+      const tout = document.getElementById('tout');
+      tout.checked = false;
+      tout.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  }
+
+  function ajouterStock(formulaire) {
+    const nom = formulaire.elements.produit.value;
+    const qte = Number(formulaire.elements.qte.value);
+    const ligne = [...document.querySelectorAll('#tableau tbody tr')].find(tr => tr.dataset.produit === nom);
+    if (!ligne) return;
+
+    const entrepot = ligne.querySelector('.entrepot');
+    const total = ligne.querySelector('.total');
+    entrepot.textContent = Number(entrepot.textContent) + qte;
+    total.textContent = Number(total.textContent) + qte;
+    majNotification(nom, Number(entrepot.textContent), Number(ligne.dataset.seuil));
+
+    if (Number(entrepot.textContent) > Number(ligne.dataset.seuil)) {
+      ligne.querySelector('.etat').innerHTML = '<span class="rounded-full bg-green-100 px-2 py-1 text-xs text-green-700">OK</span>';
+    }
+
+    const rangee = document.getElementById('mouvements').insertRow(0);
+    rangee.className = 'border-t border-slate-200 dark:border-slate-700';
+    [new Date().toLocaleDateString('fr-FR'), nom, 'Entrée', qte, '—']
+      .forEach(valeur => rangee.insertCell().textContent = valeur);
+  }
+
+  // Met à jour l'alerte du produit et le chiffre rouge de la cloche
+  function majNotification(nom, stock, seuil) {
+    const note = [...document.querySelectorAll('#panneau a')].find(a => a.dataset.produit === nom);
+    if (!note) return;
+
+    if (stock > seuil) note.remove();
+    else note.textContent = 'Stock bas : ' + nom + ' (' + stock + ')';
+
+    const nombre = document.querySelectorAll('#panneau a').length;
+    const badge = document.getElementById('badge');
+    if (badge) badge.textContent = nombre;
+    if (nombre === 0) {
+      if (badge) badge.remove();
+      document.getElementById('panneau').innerHTML = '<p>Aucune notification</p>';
+    }
+  }
+
+  function attenteApi() { alert("L'enregistrement se fera avec l'API."); }
+</script>
+
+{% include 'dashboard/tableau_js.html' %}
+{% endblock %}

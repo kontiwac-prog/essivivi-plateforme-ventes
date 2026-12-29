@@ -1,0 +1,90 @@
+{% extends 'dashboard/base.html' %}
+
+{% block titre %}Rapports{% endblock %}
+{% block entete %}<span class="print:hidden">Rapports</span>{% endblock %}
+
+{% block contenu %}
+<!-- Titre visible seulement sur le PDF -->
+<div class="mb-4 hidden print:block">
+  <h1 class="text-2xl font-bold">ESSIVIVI — {{ titre }}</h1>
+  <p class="text-sm">Période : du {{ du_fr }} au {{ au_fr }}</p>
+  <p class="text-sm">Agent : {{ filtres.agent|default:'Tous les agents' }} · Zone : {{ filtres.zone|default:'Toutes les zones' }}</p>
+</div>
+
+<form id="filtres" method="get" class="mb-5 flex flex-wrap items-end gap-2 print:hidden">
+  <label class="text-xs font-semibold">Période
+    <select name="periode" class="champ" onchange="this.form.submit()">
+      {% for valeur, texte in periodes %}
+      <option value="{{ valeur }}" {% if filtres.periode == valeur %}selected{% endif %}>{{ texte }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% if filtres.periode == 'perso' %}
+  <label class="text-xs font-semibold">Du <input type="date" name="du" value="{{ filtres.du }}" class="champ" onchange="this.form.submit()"></label>
+  <label class="text-xs font-semibold">Au <input type="date" name="au" value="{{ filtres.au }}" class="champ" onchange="this.form.submit()"></label>
+  {% endif %}
+  <label class="text-xs font-semibold">Agent
+    <select name="agent" class="champ" onchange="this.form.submit()">
+      <option value="">Tous les agents</option>
+      {% for a in agents %}<option {% if filtres.agent == a.nom %}selected{% endif %}>{{ a.nom }}</option>{% endfor %}
+    </select>
+  </label>
+  <label class="text-xs font-semibold">Zone
+    <select name="zone" class="champ" onchange="this.form.submit()">
+      <option value="">Toutes les zones</option>
+      {% for z in zones %}<option {% if filtres.zone == z %}selected{% endif %}>{{ z }}</option>{% endfor %}
+    </select>
+  </label>
+  <a href="{% url 'rapports' %}" class="btn-petit">Réinitialiser</a>
+</form>
+
+<section class="rounded-xl bg-white p-4 shadow dark:bg-slate-800">
+  <div class="mb-3 flex flex-wrap items-center justify-between gap-2 print:hidden">
+    <h2 class="font-semibold">Exporter un rapport</h2>
+    <div class="flex gap-2">
+      <button class="btn-petit" onclick="exporter()">Excel (CSV)</button>
+      <button class="btn-petit" onclick="window.print()">PDF / Imprimer</button>
+    </div>
+  </div>
+
+  <!-- form="filtres" rattache cette liste au formulaire du haut -->
+    <div class="mb-3 max-w-xs print:hidden">
+        <select name="type" form="filtres" class="champ w-full" onchange="this.form.submit()">
+            {% for valeur, texte in types %}
+            <option value="{{ valeur }}" {% if filtres.type == valeur %}selected{% endif %}>{{ texte }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+  <p class="mb-2 text-sm text-slate-500 print:hidden">Aperçu · {{ du_fr }} – {{ au_fr }} · {{ lignes|length }} ligne(s)</p>
+
+  <div class="max-h-96 overflow-auto print:max-h-none">
+    <table id="rapport" class="w-full text-left text-sm [&_th]:px-2 [&_th]:py-2 [&_td]:px-2 [&_td]:py-2">
+      <thead class="text-xs uppercase text-slate-500">
+        <tr>{% for e in entetes %}<th>{{ e }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+        {% for ligne in lignes %}
+        <tr class="border-t border-slate-200 dark:border-slate-700">
+          {% for case in ligne %}<td>{{ case }}</td>{% endfor %}
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">Aucune donnée.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<script>
+  function exporter() {
+    const lignes = [...document.querySelectorAll('#rapport tr')];
+    const tableau = lignes.map(tr => [...tr.cells].map(c => c.textContent.trim()).join(';')).join('\n');
+    const titre = '{{ titre }};{{ du_fr }} - {{ au_fr }}\n\n';
+    const lien = document.createElement('a');
+    lien.href = URL.createObjectURL(new Blob(['\ufeff' + titre + tableau], { type: 'text/csv' }));
+    lien.download = '{{ titre }}.csv';
+    lien.click();
+  }
+</script>
+{% endblock %}

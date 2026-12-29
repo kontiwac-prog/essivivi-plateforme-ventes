@@ -16,11 +16,11 @@
   cases.forEach(c => c.addEventListener('change', majBarre));
 
   document.getElementById('csv').addEventListener('click', () => {
-    let lignes = [...document.querySelectorAll('#tableau tbody tr')].filter(l => .l.hidden);
+    let lignes = [...document.querySelectorAll('#tableau tbody tr')].filter(l => !l.hidden);
     const cochees = lignes.filter(l => l.querySelector('.choix:checked'));
     if (cochees.length) lignes = cochees;
     lignes.unshift(document.querySelector('#tableau thead tr'));
-    const texte = lignes.map(l => [...l.cells].slice(1, -1)
+    const texte = lignes.map(l => [...l.cells].filter(c => !c.classList.contains('print:hidden'))
       .map(c => '"' + c.innerText.trim() + '"').join(';')).join('\n');
     const lien = document.createElement('a');
     lien.href = URL.createObjectURL(new Blob(['\ufeff' + texte], { type: 'text/csv' }));

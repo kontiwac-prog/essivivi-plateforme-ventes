@@ -1,0 +1,69 @@
+{% extends 'dashboard/base.html' %}
+{% block titre %}Points de dépôt{% endblock %}
+{% block entete %}Points de dépôt{% endblock %}
+
+{% block contenu %}
+<form method="get" class="mb-4 flex flex-wrap items-end gap-3 text-sm print:hidden">
+  <label>Période
+    <select name="periode" class="champ" onchange="this.form.submit()">
+      <option value="7" {% if filtres.periode == '7' %}selected{% endif %}>7 derniers jours</option>
+      <option value="30" {% if filtres.periode == '30' %}selected{% endif %}>30 derniers jours</option>
+    </select>
+  </label>
+  <label>Agent
+    <select name="agent" class="champ" onchange="this.form.submit()">
+      <option value="">Tous les agents</option>
+      {% for a in agents %}<option value="{{ a.id }}" {% if filtres.agent == a.id %}selected{% endif %}>{{ a.nom }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Zone
+    <select name="zone" class="champ" onchange="this.form.submit()">
+      <option value="">Toutes les zones</option>
+      {% for z in zones %}<option value="{{ z }}" {% if filtres.zone == z %}selected{% endif %}>{{ z }}</option>{% endfor %}
+    </select>
+  </label>
+  <a href="{% url 'points' %}" class="rounded-lg border border-slate-300 px-3 py-2 dark:border-slate-700">Réinitialiser</a>
+</form>
+
+<div class="rounded-xl bg-white p-4 shadow dark:bg-slate-800">
+  <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <h2 class="font-bold">Classement par rentabilité</h2>
+    <div class="flex gap-2 print:hidden">
+      <button id="csv" class="btn-petit">Excel (CSV)</button>
+      <button class="btn-petit" onclick="window.print()">PDF / Imprimer</button>
+    </div>
+  </div>
+  <div id="barre" class="mb-3 hidden items-center gap-2 rounded-lg bg-blue-500/10 px-3 py-2 text-sm print:hidden">
+    <strong id="nombre"></strong>
+    <button class="btn-petit" onclick="document.getElementById('csv').click()">Exporter la sélection</button>
+  </div>
+  <div class="overflow-x-auto">
+    <table id="tableau" class="w-full text-left text-sm [&_th]:px-2 [&_td]:px-2">
+      <thead class="text-xs uppercase text-slate-500">
+        <tr class="border-b border-slate-200 dark:border-slate-700">
+          <th class="py-2 print:hidden"><input type="checkbox" id="tout" aria-label="Tout sélectionner"></th>
+          <th>Rang</th><th>Point de dépôt</th><th>Type</th><th>Adresse</th><th>GPS</th><th>Rentabilité</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in liste %}
+          <tr class="border-b border-slate-100 dark:border-slate-700">
+            <td class="py-3 print:hidden"><input type="checkbox" class="choix" value="{{ p.nom }}" aria-label="Sélectionner"></td>
+            <td>{{ forloop.counter }}</td><td>{{ p.nom }}</td><td>{{ p.type }}</td><td>{{ p.adresse }}</td>
+            <td>{{ p.lat }}, {{ p.lng }}</td><td>{{ p.montant }} FCFA</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="py-3">Aucun point de dépôt</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="mt-4 rounded-xl bg-white p-4 shadow dark:bg-slate-800">
+  <h2 class="mb-3 font-bold">Carte</h2>
+  {% include 'dashboard/carte.html' %}
+</div>
+
+{% include 'dashboard/tableau_js.html' with fichier='points' %}
+{% endblock %}

@@ -49,7 +49,7 @@
       <tbody>
         {% for a in liste %}
           <tr class="border-b border-slate-100 dark:border-slate-700">
-            <td class="py-3 print:hidden"><input type="checkbox" class="choix" aria-label="Sélectionner"></td>
+            <td class="py-3 print:hidden"><input type="checkbox" class="choix" value="{{ a.nom }}" aria-label="Sélectionner"></td>
             <td>{{ a.nom }}</td><td>{{ a.zone }}</td><td>{{ a.depots }}</td><td>{{ a.montant }} FCFA</td><td>{{ a.vu }}</td>
             <td><span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">{{ a.statut }}</span></td>
             <td class="print:hidden"><button class="btn-petit" data-detail="agent-{{ a.id }}">Détails</button></td>
