@@ -9,24 +9,85 @@ def connexion(request):
 
 def tableau_de_bord(request):
     filtres = {
-        'periode': request.GET.get('periode', '7'),   # '7' par défaut
-        'agent': request.GET.get('agent', ''),        # '' = tous
+        'periode': request.GET.get('periode', '7'),
+        'agent': request.GET.get('agent', ''),
         'zone': request.GET.get('zone', ''),
         'du': request.GET.get('du', ''),
         'au': request.GET.get('au', ''),
     }
-    return render(request, 'dashboard/tableau_de_bord.html', 
-                  {'stats':services.get_statistiques(), 
-                   'evolution': services.get_evolution_ca(), 
-                   'filtres': filtres, 
-                   'alertes': services.get_stock_bas(), 
-                   'ventes_agents': services.get_ventes_agents(), 
-                   'produits_vendus': services.get_meilleurs_produits(), 
-                   'performances':services.get_performance_agents(), 
-                   'points_carte': services.get_points_carte(),
-                   'agents': services.get_agents(),
-                   'zones': services.get_zones(),})
 
+    # 1. les dates de début et de fin selon la période
+    aujourdhui = date.today()
+    jours = {'1': 1, '7': 7, '30': 30, '90': 90}.get(filtres['periode'], 7)
+    du = (aujourdhui - timedelta(days=jours - 1)).isoformat()
+    au = aujourdhui.isoformat()
+    if filtres['periode'] == 'mois':
+        du = aujourdhui.replace(day=1).isoformat()
+    if filtres['periode'] == 'perso':
+        du = filtres['du'] or du
+        au = filtres['au'] or au
+
+    # 2. le filtre envoie l'id de l'agent, les ventes contiennent son nom
+    noms = {a['id']: a['nom'] for a in get_agents()}
+    agent = noms.get(filtres['agent'], '')
+
+    # 3. on filtre par agent et zone, puis par période
+    toutes = [v for v in get_ventes()
+              if (not agent or v['agent'] == agent)
+              and (not filtres['zone'] or v['zone'] == filtres['zone'])]
+    ventes = [v for v in toutes if du <= v['date'] <= au]
+
+    # 4. tous les blocs sont calculés à partir des ventes filtrées
+    def cumul(cle):
+        totaux = {}
+        for v in ventes:
+            totaux[v[cle]] = totaux.get(v[cle], 0) + v['montant']
+        return sorted(totaux.items(), key=lambda x: x[1], reverse=True)
+
+    def argent(n):
+        return f'{n:,}'.replace(',', ' ')
+
+    def barres(donnees):
+        return services.preparer_barres(donnees) if donnees else []
+
+    par_point = cumul('point')
+    par_agent = cumul('agent')
+
+    stats = {
+        'ca_periode': argent(sum(v['montant'] for v in ventes)),
+        'ca_total': argent(sum(v['montant'] for v in toutes)),
+        'depots': len(ventes),
+        'agents': len(par_agent),
+        'meilleur_point': par_point[0][0] if par_point else '—',
+    }
+
+    par_jour = sorted(cumul('date'))
+    maximum = max((m for j, m in par_jour), default=1)
+    evolution = [{'jour': fr(j)[:5], 'montant': m, 'hauteur': round(m * 100 / maximum)}
+                 for j, m in par_jour]
+
+    performances = [{'nom': nom,
+                     'zone': ', '.join(sorted({v['zone'] for v in ventes if v['agent'] == nom})),
+                     'depots': sum(1 for v in ventes if v['agent'] == nom),
+                     'montant': argent(montant)}
+                    for nom, montant in par_agent]
+
+    visibles = {v['point'] for v in ventes} | {v['agent'] for v in ventes}
+    points_carte = [p for p in services.get_points_carte() if p['nom'] in visibles]
+
+    return render(request, 'dashboard/tableau_de_bord.html', {
+        'stats': stats,
+        'evolution': evolution,
+        'filtres': filtres,
+        'alertes': services.get_stock_bas(),
+        'ventes_agents': barres(par_agent),
+        'produits_vendus': barres(cumul('produit')[:4]),
+        'performances': performances,
+        'points_carte': points_carte,
+        'agents': get_agents(),
+        'zones': get_zones(),
+    })
+    
 def en_construction(request, titre):
     return render(request, 'dashboard/en_construction.html', {'titre':titre})
 

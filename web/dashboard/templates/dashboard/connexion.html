@@ -36,17 +36,15 @@
 
         <!-- ÉTAPE 2 : code à 6 chiffres (cachée au début) -->
         <form id="verification" method="post" class="hidden">
-            <p class="text-center text-sm">Saisissez le code à 6 chiffres</p>
             <div class="my-4 flex justify-center gap-2">
                 {% for i in "123456" %}
                 <input class="chiffre w-11 rounded-lg border border-slate-300 py-2 text-center text-lg dark:border-slate-700 dark:bg-slate-900" inputmode="numeric" maxlength="1" aria-label="Chiffre {{ i }}">
                 {% endfor %}
             </div>
-            <p class="text-center text-sm text-slate-500">Temps restant : <strong id="temps"></strong></p>
-            <p class="mb-2 text-center text-xs text-amber-600">Code de démonstration : <span id="demo"></span></p>
+            <p class="mb-3 text-center text-sm text-slate-500">Code envoyé par SMS / email · expire dans <span id="temps"></span></p>
             <p id="erreur" class="mb-2 text-center text-sm text-red-600"></p>
             <button class="principal">Vérifier</button>
-            <button type="button" id="renvoyer" class="mt-2 w-full rounded-lg border border-slate-300 py-2 text-sm font-semibold dark:border-slate-700">Renvoyer le code</button>
+            <button type="button" id="renvoyer" class="mt-2 w-full rounded-lg border border-slate-300 py-2 text-sm font-semibold dark:border-slate-700 text-blue-900 dark:text-blue-300">Renvoyer le code</button>
             <button type="button" id="retour" class="mt-3 w-full text-sm text-slate-500">← Retour</button>
         </form>
     </div>
@@ -61,7 +59,7 @@
         // crée un nouveau code et relance le compte à rebours de 5 minutes
         function nouveauCode() {
             code = String(Math.floor(100000 + Math.random() * 900000));
-            document.getElementById('demo').textContent = code;
+            console.log('Code de démonstration : ' + code);
             restant = 300;
             essais = 5;
             erreur.textContent = '';

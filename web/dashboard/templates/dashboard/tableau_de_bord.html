@@ -127,6 +127,7 @@
       .bindPopup(nom)                              // le nom s'affiche au clic
       .addTo(carte);
   });
-  carte.fitBounds(points.map(p => [p.lat, p.lng]), { padding: [20, 20] });  // cadre tous les points
+  if (points.length) carte.fitBounds(points.map(p => [p.lat, p.lng]), { padding: [20, 20] });
+  else carte.setView([6, 10], 6);
 </script>
 {% endblock %}
