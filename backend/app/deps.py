@@ -41,3 +41,8 @@ def require_admin(user: Utilisateur = Depends(get_current_user)) -> Utilisateur:
     if user.role != Role.admin:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Réservé à l'administrateur")
     return user
+
+def require_agent(user: Utilisateur = Depends(get_current_user)) -> Utilisateur:
+    if user.role != Role.agent:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Réservé aux agents commerciaux")
+    return user

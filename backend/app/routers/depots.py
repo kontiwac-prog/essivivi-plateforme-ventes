@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app import schemas
 from app.db import get_db
-from app.deps import get_current_user
+from app.deps import get_current_user, require_agent
 from app.models import Boisson, Depot, LigneDepot, PointDepot, Role, Utilisateur
 
 router = APIRouter(prefix="/depots", tags=["Dépôts"])
@@ -16,7 +16,7 @@ router = APIRouter(prefix="/depots", tags=["Dépôts"])
 @router.post("", response_model=schemas.DepotOut, status_code=201)
 def enregistrer_depot(
     data: schemas.DepotIn,
-    user: Utilisateur = Depends(get_current_user),
+    user: Utilisateur = Depends(require_agent),
     db: Session = Depends(get_db),
 ):
     """L'agent connecté enregistre un dépôt ; l'heure est fixée par le serveur."""
