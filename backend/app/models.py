@@ -48,6 +48,7 @@ class Code2FA(Base):
     code_hash: Mapped[str] = mapped_column(String(64))
     expire_le: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     utilise: Mapped[bool] = mapped_column(Boolean, default=False)
+    essais: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class Client(Base):

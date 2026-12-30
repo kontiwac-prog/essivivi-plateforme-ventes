@@ -5,7 +5,7 @@
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app import schemas
@@ -18,10 +18,10 @@ from app.deps import get_current_user, get_pre_auth_user
 from app.models import Code2FA, Utilisateur
 
 router = APIRouter(prefix="/auth", tags=["Authentification"])
+MAX_ESSAIS = 5
 
 
 def envoyer_code_2fa(user: Utilisateur, code: str) -> None:
-    """Point d'extension : brancher ici un service SMS (ex. Twilio) ou e-mail (SMTP)."""
     if settings.debug_2fa:
         print(f"[2FA] Code pour {user.email} : {code}")
 
@@ -38,6 +38,11 @@ def login(data: schemas.LoginIn, db: Session = Depends(get_db)):
         token = create_token(user.id, "access", settings.access_token_minutes)
         return schemas.LoginOut(access_token=token, message="Connecté")
 
+    db.execute(
+        update(Code2FA)
+        .where(Code2FA.utilisateur_id == user.id, Code2FA.utilise.is_(False))
+        .values(utilise=True)
+    )
     code = generate_otp()
     db.add(Code2FA(
         utilisateur_id=user.id,
@@ -58,18 +63,34 @@ def verify_2fa(
     user: Utilisateur = Depends(get_pre_auth_user),
     db: Session = Depends(get_db),
 ):
-    maintenant = datetime.now(timezone.utc)
-    candidats = db.scalars(
-        select(Code2FA).where(Code2FA.utilisateur_id == user.id, Code2FA.utilise.is_(False))
-    ).all()
-    for c in candidats:
-        expire = c.expire_le if c.expire_le.tzinfo else c.expire_le.replace(tzinfo=timezone.utc)
-        if expire > maintenant and check_otp(data.code, c.code_hash):
-            c.utilise = True
-            db.commit()
-            token = create_token(user.id, "access", settings.access_token_minutes)
-            return schemas.TokenOut(access_token=token, role=user.role)
-    raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Code invalide ou expiré")
+    invalide = HTTPException(status.HTTP_401_UNAUTHORIZED, "Code invalide ou expiré")
+    code = db.scalar(
+        select(Code2FA)
+        .where(Code2FA.utilisateur_id == user.id, Code2FA.utilise.is_(False))
+        .order_by(Code2FA.id.desc())
+    )
+    if not code:
+        raise invalide
+
+    expire = code.expire_le if code.expire_le.tzinfo else code.expire_le.replace(tzinfo=timezone.utc)
+    if expire < datetime.now(timezone.utc):
+        raise invalide
+
+    essai = db.execute(
+        update(Code2FA)
+        .where(Code2FA.id == code.id, Code2FA.essais < MAX_ESSAIS)
+        .values(essais=Code2FA.essais + 1)
+    )
+    db.commit()
+    if essai.rowcount == 0:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Trop d'essais, reconnectez-vous")
+    if not check_otp(data.code, code.code_hash):
+        raise invalide
+
+    code.utilise = True
+    db.commit()
+    token = create_token(user.id, "access", settings.access_token_minutes)
+    return schemas.TokenOut(access_token=token, role=user.role)
 
 
 @router.get("/me", response_model=schemas.UtilisateurOut)
