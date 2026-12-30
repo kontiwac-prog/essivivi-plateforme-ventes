@@ -172,3 +172,10 @@ def get_ventes():
         {'date': jour(3), 'point': 'Cafette Du Coin', 'agent': 'K. Mbarga', 'zone': 'Douala', 'produit': 'Castel', 'qte': 36, 'montant': 72000},
         {'date': jour(6), 'point': 'Bar Le Palmier', 'agent': 'T. Ngo', 'zone': 'Douala', 'produit': 'Guinness', 'qte': 24, 'montant': 60000},
     ]
+    
+def get_utilisateurs():
+    return [
+        {'id': 1, 'nom': 'Mbarga', 'prenom': 'K.', 'email': 'k.mbarga@essivivi.tg', 'telephone': '+228 90 11 22 33', 'role': 'agent', 'actif': True},
+        {'id': 2, 'nom': 'Tchoumi', 'prenom': 'M.', 'email': 'm.tchoumi@essivivi.tg', 'telephone': '+228 91 22 33 44', 'role': 'agent', 'actif': False},
+        {'id': 3, 'nom': 'ESSIVIVI', 'prenom': 'Admin', 'email': 'admin@essivivi.tg', 'telephone': '+228 92 33 44 55', 'role': 'admin', 'actif': True},
+    ]

@@ -30,6 +30,12 @@
             <label class="block text-xs font-semibold">Mot de passe
                 <input type="password" class="saisie" placeholder="••••••••" required>
             </label>
+            <label class="block text-xs font-semibold">Espace (démo)
+                <select id="role" class="saisie">
+                    <option value="responsable">Responsable commercial</option>
+                    <option value="admin">Administrateur</option>
+                </select>
+            </label>
             <button class="principal">Se connecter</button>
             <button type="button" id="oublie" class="w-full text-sm text-blue-500">Mot de passe oublié ?</button>
         </form>
@@ -115,7 +121,9 @@
                 return;
             }
             if (chiffres.map(c => c.value).join('') === code) {
-                location.href = "{% url 'tableau_de_bord' %}";
+                location.href = document.getElementById('role').value === 'admin'
+                    ? "{% url 'admin_tableau_de_bord' %}"
+                    : "{% url 'tableau_de_bord' %}";
             } else {
                 essais--;
                 erreur.textContent = 'Code incorrect. Essais restants : ' + essais;

@@ -258,3 +258,19 @@ def rapports(request):
         'entetes': entetes,
         'lignes': lignes,
     })
+    
+def admin_page(request, titre):
+    return render(request, 'dashboard/admin_page.html', {'titre': titre})
+
+def admin_utilisateurs(request):
+    q = request.GET.get('q', '').strip().lower()
+    role = request.GET.get('role', '')
+    tous = services.get_utilisateurs()
+    liste = [u for u in tous
+             if (not role or u['role'] == role)
+             and q in f"{u['prenom']} {u['nom']} {u['email']}".lower()]
+    actifs = sum(u['actif'] for u in tous)
+    return render(request, 'dashboard/admin_utilisateurs.html', {
+        'liste': liste, 'q': q, 'role': role,
+        'cartes': [('Comptes', len(tous)), ('Actifs', actifs), ('Bloqués', len(tous) - actifs)],
+    })

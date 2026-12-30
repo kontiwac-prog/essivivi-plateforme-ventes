@@ -1,0 +1,45 @@
+{% extends 'dashboard/base_admin.html' %}
+{% block titre %}Utilisateurs{% endblock %}
+{% block entete %}Utilisateurs{% endblock %}
+
+{% block contenu %}
+<div class="mb-4 grid grid-cols-3 gap-3">
+    {% for libelle, valeur in cartes %}
+        <div class="rounded-xl bg-white p-4 shadow-sm dark:bg-slate-800">
+            <p class="text-xs text-slate-500">{{ libelle }}</p>
+            <p class="text-xl font-bold">{{ valeur }}</p>
+        </div>
+    {% endfor %}
+</div>
+
+<form method="get" class="mb-4 flex flex-wrap items-end gap-2">
+    <input name="q" value="{{ q }}" placeholder="Rechercher..." class="champ">
+    <select name="role" class="champ">
+        <option value="">Tous les rôles</option>
+        <option value="agent" {% if role == 'agent' %}selected{% endif %}>Agent</option>
+        <option value="admin" {% if role == 'admin' %}selected{% endif %}>Administrateur</option>
+    </select>
+    <button class="btn-petit py-2">Filtrer</button>
+</form>
+
+<div class="overflow-x-auto rounded-xl bg-white p-4 shadow-sm dark:bg-slate-800">
+    <table class="w-full text-left text-sm">
+        <thead>
+            <tr><th class="p-2">Nom</th><th class="p-2">Email</th><th class="p-2">Téléphone</th><th class="p-2">Rôle</th><th class="p-2">Statut</th></tr>
+        </thead>
+        <tbody>
+            {% for u in liste %}
+                <tr class="border-t border-slate-100 dark:border-slate-700">
+                    <td class="p-2">{{ u.prenom }} {{ u.nom }}</td>
+                    <td class="p-2">{{ u.email }}</td>
+                    <td class="p-2">{{ u.telephone }}</td>
+                    <td class="p-2">{% if u.role == 'admin' %}Administrateur{% else %}Agent{% endif %}</td>
+                    <td class="p-2">{% if u.actif %}Actif{% else %}Bloqué{% endif %}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="5" class="p-2 text-center text-slate-500">Aucun résultat</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
