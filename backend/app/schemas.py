@@ -1,7 +1,6 @@
 """Schémas Pydantic : ce que l'API reçoit et renvoie."""
-from datetime import datetime
-
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from datetime import datetime, timezone
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from app.models import Role, TypePoint
 
@@ -128,3 +127,7 @@ class DepotOut(ORM):
     agent_id: int
     point_depot_id: int
     lignes: list[LigneDepotOut]
+    @field_validator("date_heure")
+    @classmethod
+    def en_utc(cls, valeur: datetime) -> datetime:
+        return valeur if valeur.tzinfo else valeur.replace(tzinfo=timezone.utc)

@@ -1,5 +1,6 @@
 """Tableau de bord du responsable (GET /dashboard du diagramme de séquence)."""
-from datetime import datetime
+from datetime import date
+from app.dates import filtrer_periode
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import func, select
@@ -14,10 +15,7 @@ router = APIRouter(prefix="/dashboard", tags=["Tableau de bord (admin)"],
 
 
 def _filtres(q, date_debut, date_fin, agent_id):
-    if date_debut:
-        q = q.where(Depot.date_heure >= date_debut)
-    if date_fin:
-        q = q.where(Depot.date_heure <= date_fin)
+    q = filtrer_periode(q, date_debut, date_fin)
     if agent_id:
         q = q.where(Depot.agent_id == agent_id)
     return q
@@ -25,8 +23,8 @@ def _filtres(q, date_debut, date_fin, agent_id):
 
 @router.get("")
 def tableau_de_bord(
-    date_debut: datetime | None = None,
-    date_fin: datetime | None = None,
+    date_debut: date | None = None,
+    date_fin: date| None = None,
     agent_id: int | None = None,
     db: Session = Depends(get_db),
 ):

@@ -1,5 +1,6 @@
 """Dépôts de boissons (POST /depots du diagramme de séquence)."""
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+from app.dates import filtrer_periode
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
@@ -49,8 +50,8 @@ def enregistrer_depot(
 @router.get("", response_model=list[schemas.DepotOut])
 def lister_depots(
     agent_id: int | None = None,
-    date_debut: datetime | None = None,
-    date_fin: datetime | None = None,
+    date_debut: date | None = None,
+    date_fin: date | None = None,
     user: Utilisateur = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -60,8 +61,5 @@ def lister_depots(
         q = q.where(Depot.agent_id == user.id)
     elif agent_id:
         q = q.where(Depot.agent_id == agent_id)
-    if date_debut:
-        q = q.where(Depot.date_heure >= date_debut)
-    if date_fin:
-        q = q.where(Depot.date_heure <= date_fin)
+        q = filtrer_periode(q, date_debut, date_fin)
     return db.scalars(q).all()
