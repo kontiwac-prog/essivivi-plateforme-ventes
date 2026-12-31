@@ -48,6 +48,7 @@ class Code2FA(Base):
     code_hash: Mapped[str] = mapped_column(String(64))
     expire_le: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     utilise: Mapped[bool] = mapped_column(Boolean, default=False)
+    essais: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class Client(Base):
@@ -58,6 +59,7 @@ class Client(Base):
     prenom: Mapped[str] = mapped_column(String(100), default="")
     telephone: Mapped[str] = mapped_column(String(30))
     adresse: Mapped[str] = mapped_column(String(255), default="")
+    agent_id: Mapped[int | None] = mapped_column(ForeignKey("utilisateurs.id"), nullable=True)
 
     points_depot: Mapped[list["PointDepot"]] = relationship(back_populates="client")
 
