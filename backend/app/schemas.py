@@ -72,6 +72,7 @@ class ClientIn(BaseModel):
 
 class ClientOut(ClientIn, ORM):
     id: int
+    agent_id: int | None
 
 
 class PointDepotIn(BaseModel):
