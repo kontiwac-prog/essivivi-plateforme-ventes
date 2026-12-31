@@ -131,3 +131,7 @@ class DepotOut(ORM):
     @classmethod
     def en_utc(cls, valeur: datetime) -> datetime:
         return valeur if valeur.tzinfo else valeur.replace(tzinfo=timezone.utc)
+
+class PasswordIn(BaseModel):
+    ancien: str
+    nouveau: str = Field(min_length=8)

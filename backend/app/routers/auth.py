@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app import schemas
 from app.core.config import settings
 from app.core.security import (
-    check_otp, create_token, generate_otp, hash_otp, verify_password,
+    check_otp, create_token, generate_otp, hash_otp, hash_password, verify_password,
 )
 from app.db import get_db
 from app.deps import get_current_user, get_pre_auth_user
@@ -96,3 +96,14 @@ def verify_2fa(
 @router.get("/me", response_model=schemas.UtilisateurOut)
 def me(user: Utilisateur = Depends(get_current_user)):
     return user
+
+@router.put("/password", status_code=status.HTTP_204_NO_CONTENT)
+def changer_mot_de_passe(
+    data: schemas.PasswordIn,
+    user: Utilisateur = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if not verify_password(data.ancien, user.mot_de_passe_hash):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Ancien mot de passe incorrect")
+    user.mot_de_passe_hash = hash_password(data.nouveau)
+    db.commit()
