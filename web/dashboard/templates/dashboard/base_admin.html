@@ -1,0 +1,18 @@
+{% extends 'dashboard/base.html' %}
+
+{% block menu %}
+    <a href="{% url 'admin_tableau_de_bord' %}">Tableau de bord</a>
+    <a href="{% url 'admin_utilisateurs' %}">Utilisateurs</a>
+    <a href="{% url 'admin_clients' %}">Clients</a>
+    <a href="{% url 'admin_points' %}">Points de dépôt</a>
+    <a href="{% url 'admin_produits' %}">Catalogue produits</a>
+    <a href="{% url 'admin_parametres' %}">Paramètres</a>
+{% endblock %}
+
+{% block utilisateur %}
+    <button class="mb-3 flex w-full items-center gap-3 text-left" onclick="document.getElementById('profil').showModal()">
+        <span class="grid size-9 place-items-center rounded-full bg-amber-900 text-xs font-bold">AD</span>
+        <span class="text-sm"><strong>Admin</strong><br><small class="text-white/60">Administrateur</small></span>
+    </button>
+    <a href="{% url 'connexion' %}" class="block w-full rounded-lg border border-white/30 py-2 text-center text-sm font-semibold">Déconnexion</a>
+{% endblock %}

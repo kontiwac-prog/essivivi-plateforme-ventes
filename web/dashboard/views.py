@@ -1,0 +1,365 @@
+from django.shortcuts import render
+from .import services
+from .services import get_produits, get_stock_agents, get_agents, get_mouvements, get_ventes, get_zones
+from datetime import date, timedelta
+
+
+def connexion(request):
+    return render(request, 'dashboard/connexion.html')
+
+def tableau_de_bord(request):
+    filtres = {
+        'periode': request.GET.get('periode', '7'),
+        'agent': request.GET.get('agent', ''),
+        'zone': request.GET.get('zone', ''),
+        'du': request.GET.get('du', ''),
+        'au': request.GET.get('au', ''),
+    }
+
+    # 1. les dates de début et de fin selon la période
+    aujourdhui = date.today()
+    jours = {'1': 1, '7': 7, '30': 30, '90': 90}.get(filtres['periode'], 7)
+    du = (aujourdhui - timedelta(days=jours - 1)).isoformat()
+    au = aujourdhui.isoformat()
+    if filtres['periode'] == 'mois':
+        du = aujourdhui.replace(day=1).isoformat()
+    if filtres['periode'] == 'perso':
+        du = filtres['du'] or du
+        au = filtres['au'] or au
+
+    # 2. le filtre envoie l'id de l'agent, les ventes contiennent son nom
+    noms = {a['id']: a['nom'] for a in get_agents()}
+    agent = noms.get(filtres['agent'], '')
+
+    # 3. on filtre par agent et zone, puis par période
+    toutes = [v for v in get_ventes()
+              if (not agent or v['agent'] == agent)
+              and (not filtres['zone'] or v['zone'] == filtres['zone'])]
+    ventes = [v for v in toutes if du <= v['date'] <= au]
+
+    # 4. tous les blocs sont calculés à partir des ventes filtrées
+    def cumul(cle):
+        totaux = {}
+        for v in ventes:
+            totaux[v[cle]] = totaux.get(v[cle], 0) + v['montant']
+        return sorted(totaux.items(), key=lambda x: x[1], reverse=True)
+
+    def argent(n):
+        return f'{n:,}'.replace(',', ' ')
+
+    def barres(donnees):
+        return services.preparer_barres(donnees) if donnees else []
+
+    par_point = cumul('point')
+    par_agent = cumul('agent')
+
+    stats = {
+        'ca_periode': argent(sum(v['montant'] for v in ventes)),
+        'ca_total': argent(sum(v['montant'] for v in toutes)),
+        'depots': len(ventes),
+        'agents': len(par_agent),
+        'meilleur_point': par_point[0][0] if par_point else '—',
+    }
+
+    par_jour = sorted(cumul('date'))
+    maximum = max((m for j, m in par_jour), default=1)
+    evolution = [{'jour': fr(j)[:5], 'montant': m, 'hauteur': round(m * 100 / maximum)}
+                 for j, m in par_jour]
+
+    performances = [{'nom': nom,
+                     'zone': ', '.join(sorted({v['zone'] for v in ventes if v['agent'] == nom})),
+                     'depots': sum(1 for v in ventes if v['agent'] == nom),
+                     'montant': argent(montant)}
+                    for nom, montant in par_agent]
+
+    visibles = {v['point'] for v in ventes} | {v['agent'] for v in ventes}
+    points_carte = [p for p in services.get_points_carte() if p['nom'] in visibles]
+
+    return render(request, 'dashboard/tableau_de_bord.html', {
+        'stats': stats,
+        'evolution': evolution,
+        'filtres': filtres,
+        'alertes': services.get_stock_bas(),
+        'ventes_agents': barres(par_agent),
+        'produits_vendus': barres(cumul('produit')[:4]),
+        'performances': performances,
+        'points_carte': points_carte,
+        'agents': get_agents(),
+        'zones': get_zones(),
+    })
+    
+def en_construction(request, titre):
+    return render(request, 'dashboard/en_construction.html', {'titre':titre})
+
+def commandes(request):
+    statut = request.GET.get('statut', '')
+    liste = services.get_commandes()
+    if statut:
+        liste = [c for c in liste if c['statut'] == statut]
+
+    couleurs = {'En attente': 'bg-amber-100 text-amber-800',
+                'Confirmée': 'bg-blue-100 text-blue-800',
+                'En livraison': 'bg-violet-100 text-violet-800',
+                'Livrée': 'bg-emerald-100 text-emerald-800',
+                'Annulée': 'bg-red-100 text-red-800'}
+    for c in liste:
+        c['couleur'] = couleurs.get(c['statut'], '')           # couleur du badge
+        c['modifiable'] = c['statut'] in ('En attente', 'Confirmée')
+        for l in c['lignes']:
+            l['sous_total'] = l['qte'] * l['prix']             # pour le détail
+
+    return render(request, 'dashboard/commandes.html', {
+        'commandes': liste, 'statut': statut, 'agents': get_agents(), 'statuts': list(couleurs)})
+    
+def agents(request):
+    filtres = {'periode': request.GET.get('periode', '7'),
+               'agent': request.GET.get('agent', ''),
+               'zone': request.GET.get('zone', ''),
+               'du': request.GET.get('du', ''),
+               'au': request.GET.get('au', '')}
+
+    # dates de début et de fin
+    aujourdhui = date.today()
+    jours = 30 if filtres['periode'] == '30' else 7
+    du = (aujourdhui - timedelta(days=jours - 1)).isoformat()
+    au = aujourdhui.isoformat()
+    if filtres['periode'] == 'perso':
+        du = filtres['du'] or du
+        au = filtres['au'] or au
+    ventes = [v for v in get_ventes() if du <= v['date'] <= au]
+
+    liste = services.get_suivi_agents()
+    if filtres['agent']:
+        liste = [a for a in liste if a['id'] == filtres['agent']]
+    if filtres['zone']:
+        liste = [a for a in liste if a['zone'] == filtres['zone']]
+    for a in liste:
+        siennes = [v for v in ventes if v['agent'] == a['nom']]
+        a['depots'] = len(siennes)
+        a['montant'] = f"{sum(v['montant'] for v in siennes):,}".replace(',', ' ')
+    liste = [a for a in liste if a['depots'] > 0]    # masque les agents sans vente
+
+    points = [{'nom': a['nom'], 'lat': a['lat'], 'lng': a['lng'], 'type': 'agent'} for a in liste]
+    return render(request, 'dashboard/agents.html', {
+        'liste': liste, 'filtres': filtres, 'points_carte': points,
+        'agents': services.get_agents(), 'zones': services.get_zones()})
+    
+def clients(request):
+    liste = services.get_clients()
+    commandes = services.get_commandes()
+    depots = services.get_derniers_depots()
+    couleurs = {'En attente': 'bg-amber-100 text-amber-800',
+                'Confirmée': 'bg-blue-100 text-blue-800',
+                'En livraison': 'bg-violet-100 text-violet-800',
+                'Livrée': 'bg-emerald-100 text-emerald-800',
+                'Annulée': 'bg-red-100 text-red-800'}
+    for c in commandes:
+        c['couleur'] = couleurs.get(c['statut'], '')
+    for c in liste:    # on rattache à chaque client ses commandes et ses dépôts
+        c['commandes'] = [x for x in commandes if x['client'] == c['nom']]
+        c['derniers'] = depots.get(c['id'], [])
+    return render(request, 'dashboard/clients.html', {'liste': liste})
+
+def points(request):
+    filtres = {'periode': request.GET.get('periode', '7'),
+               'agent': request.GET.get('agent', ''),
+               'zone': request.GET.get('zone', ''),
+               'du': request.GET.get('du', ''),
+               'au': request.GET.get('au', '')}
+
+    # dates de début et de fin
+    aujourdhui = date.today()
+    jours = 30 if filtres['periode'] == '30' else 7
+    du = (aujourdhui - timedelta(days=jours - 1)).isoformat()
+    au = aujourdhui.isoformat()
+    if filtres['periode'] == 'perso':
+        du = filtres['du'] or du
+        au = filtres['au'] or au
+
+    noms = {a['id']: a['nom'] for a in services.get_agents()}
+    agent = noms.get(filtres['agent'], '')    # le filtre envoie l'id
+    ventes = [v for v in get_ventes()
+              if du <= v['date'] <= au and (not agent or v['agent'] == agent)]
+
+    liste = services.get_points()
+    if filtres['zone']:
+        liste = [p for p in liste if p['zone'] == filtres['zone']]
+    for p in liste:
+        p['ca'] = sum(v['montant'] for v in ventes if v['point'] == p['nom'])
+        liste = [p for p in liste if p['ca'] > 0]
+    liste.sort(key=lambda p: p['ca'], reverse=True)    # le plus rentable en premier
+    for p in liste:
+        p['montant'] = f"{p['ca']:,}".replace(',', ' ')
+
+    carte = [{'nom': p['nom'], 'lat': p['lat'], 'lng': p['lng'], 'type': 'point'} for p in liste]
+    return render(request, 'dashboard/points.html', {
+        'liste': liste, 'filtres': filtres, 'points_carte': carte,
+        'agents': services.get_agents(), 'zones': services.get_zones()})
+        
+def produits(request):
+    liste = get_produits()
+    stock_agents = get_stock_agents()
+
+    entrepot = 0
+    chez_agents = 0
+    valeur = 0
+    categories = {}
+    for p in liste:
+        dehors = sum(a.get(p['id'], 0) for a in stock_agents.values())
+        p['agents'] = dehors
+        p['total'] = p['stock'] + dehors
+        p['rupture'] = p['stock'] <= p['seuil']
+
+        entrepot += p['stock']
+        chez_agents += dehors
+        valeur += p['total'] * p['prix']
+
+        c = categories.setdefault(p['categorie'], {'entrepot': 0, 'agents': 0, 'total': 0})
+        c['entrepot'] += p['stock']
+        c['agents'] += dehors
+        c['total'] += p['total']
+
+    lignes_agents = []
+    for agent in get_agents():
+        stock = stock_agents.get(agent['id'], {})
+        details = [{'nom': p['nom'], 'qte': stock[p['id']]} for p in liste if stock.get(p['id'], 0) > 0]
+        lignes_agents.append({'nom': agent['nom'], 'details': details, 'total': sum(d['qte'] for d in details)})
+
+    cartes = [
+        ('Stock total (unités)', entrepot + chez_agents),
+        ('En entrepôt', entrepot),
+        ('Chez les agents', chez_agents),
+        ('Valeur du stock', f"{valeur:,}".replace(',', ' ') + ' FCFA'),
+    ]
+
+    return render(request, 'dashboard/produits.html', {
+        'cartes': cartes,
+        'produits': liste,
+        'fichier': 'stock',
+        'categories': categories,
+        'lignes_agents': lignes_agents,
+        'mouvements': get_mouvements(),
+    })
+    
+def fr(iso):   # 2026-12-29 devient 29/12/2026
+    return '/'.join(reversed(iso.split('-')))
+
+
+def rapports(request):
+    periodes = [('1', "Aujourd'hui"), ('7', '7 derniers jours'), ('30', '30 derniers jours'),
+                ('mois', 'Ce mois'), ('90', '90 derniers jours'), ('perso', 'Personnalisée')]
+    types = [('ventes', 'Ventes détaillées'), ('agents', 'Performance des agents'),
+             ('points', 'Rentabilité des points'), ('produits', 'Ventes par produit')]
+
+    periode = request.GET.get('periode', '7')
+    type_rapport = request.GET.get('type', 'ventes')
+    agent = request.GET.get('agent', '')
+    zone = request.GET.get('zone', '')
+
+    aujourdhui = date.today()
+    jours = {'1': 1, '7': 7, '30': 30, '90': 90}.get(periode, 7)
+    du = (aujourdhui - timedelta(days=jours - 1)).isoformat()
+    au = aujourdhui.isoformat()
+    if periode == 'mois':
+        du = aujourdhui.replace(day=1).isoformat()
+    if periode == 'perso':
+        du = request.GET.get('du') or du
+        au = request.GET.get('au') or au
+
+    ventes = [
+        v for v in get_ventes()
+        if du <= v['date'] <= au
+        and (not agent or v['agent'] == agent) and (not zone or v['zone'] == zone)
+    ]
+
+    if type_rapport == 'ventes':
+        entetes = ['Date', 'Point', 'Agent', 'Produit', 'Qté', 'Montant']
+        lignes = [[fr(v['date']), v['point'], v['agent'], v['produit'], v['qte'], v['montant']] for v in ventes]
+    else:
+        cle = {'agents': 'agent', 'points': 'point'}.get(type_rapport, 'produit')
+        groupes = {}
+        for v in ventes:
+            g = groupes.setdefault(v[cle], [0, 0, 0])
+            g[0] += 1
+            g[1] += v['qte']
+            g[2] += v['montant']
+        entetes = ['Nom', 'Dépôts', 'Quantité', 'Montant']
+        lignes = [[nom, *g] for nom, g in sorted(groupes.items(), key=lambda x: x[1][2], reverse=True)]
+
+    return render(request, 'dashboard/rapports.html', {
+        'filtres': {'periode': periode, 'type': type_rapport, 'agent': agent, 'zone': zone, 'du': du, 'au': au},
+        'periodes': periodes,
+        'types': types,
+        'titre': dict(types).get(type_rapport, 'Ventes détaillées'),
+        'du_fr': fr(du),
+        'au_fr': fr(au),
+        'agents': get_agents(),
+        'zones': get_zones(),
+        'entetes': entetes,
+        'lignes': lignes,
+    })
+    
+def admin_page(request, titre):
+    return render(request, 'dashboard/admin_page.html', {'titre': titre})
+
+def admin_utilisateurs(request):
+    # un compte lié à des ventes ou des commandes ne peut pas être supprimé
+    lies = {v['agent'] for v in get_ventes()} | {c['agent'] for c in services.get_commandes()}
+    utilisateurs = services.get_utilisateurs()
+    for u in utilisateurs:
+        u['lie'] = '1' if u['nom'] in lies else ''
+    return render(request, 'dashboard/admin_utilisateurs.html', {
+        'utilisateurs': utilisateurs,
+        'zones': get_zones(),
+        'cartes': ['Comptes', 'Actifs', 'Bloqués'],
+    })
+    
+def admin_tableau_de_bord(request):
+    utilisateurs = services.get_utilisateurs()
+    bloques = sum(u['statut'] == 'Bloqué' for u in utilisateurs)
+    cartes = [    # (libellé, valeur, page ouverte au clic)
+        ('Comptes', len(utilisateurs), 'admin_utilisateurs'),
+        ('Comptes bloqués', bloques, 'admin_utilisateurs'),
+        ('Clients', len(services.get_clients()), 'admin_clients'),
+        ('Points de dépôt', len(services.get_points()), 'admin_points'),
+        ('Produits', len(get_produits()), 'admin_produits'),
+    ]
+    roles = [(r, sum(u['role'] == r for u in utilisateurs))
+             for r in ('Agent', 'Responsable', 'Administrateur')]
+    return render(request, 'dashboard/admin_tableau_de_bord.html', {'cartes': cartes, 'roles': roles})
+
+def admin_clients(request):
+    # un client lié à un point de dépôt ou à une commande ne peut pas être supprimé
+    lies = {p['nom'] for p in services.get_points()} |{c['client'] for c in services.get_commandes()}
+    clients = [{'nom': c['nom'], 'tel': c['tel'], 'adresse': c['adresse'], 'statut': 'Actif',
+                'lie': '1' if c['nom'] in lies else ''}
+               for c in services.get_clients()]
+    return render(request, 'dashboard/admin_clients.html', {'clients': clients})
+
+def admin_points(request):
+    # un point avec des ventes ne peut pas être supprimé
+    vendus = {v['point'] for v in get_ventes()}
+    points = services.get_points()
+    for p in points:
+        p['client'] = p['nom']    # dans les données fictives, le point porte le nom du client
+        p['lie'] = '1' if p['nom'] in vendus else ''
+    return render(request, 'dashboard/admin_points.html', {
+        'points': points,
+        'clients': [c['nom'] for c in services.get_clients()],
+        'zones': get_zones()})
+    
+def admin_produits(request):
+    # un produit déjà vendu ou commandé ne peut pas être supprimé
+    lies = {v['produit'] for v in get_ventes()}
+    lies |= {l['produit'] for c in services.get_commandes() for l in c['lignes']}
+    produits = get_produits()
+    for p in produits:
+        p['lie'] = '1' if p['nom'] in lies else ''
+    return render(request, 'dashboard/admin_produits.html', {
+        'produits': produits,
+        'categories': sorted({p['categorie'] for p in produits})})
+    
+def admin_parametres(request):
+    # valeurs de démonstration, plus tard lues depuis l'API
+    p = {'entreprise': 'ESSIVIVI-Sarl', 'devise': 'FCFA', 'validite': 300, 'tentatives': 5}
+    return render(request, 'dashboard/admin_parametres.html', {'p': p, 'devises': ['FCFA', 'EUR', 'USD']})

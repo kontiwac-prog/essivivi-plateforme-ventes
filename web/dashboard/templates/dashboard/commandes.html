@@ -1,0 +1,217 @@
+{% extends 'dashboard/base.html' %}
+{% block titre %}Commandes{% endblock %}
+{% block entete %}Commandes{% endblock %}
+
+{% block contenu %}
+<div class="rounded-xl bg-white p-4 shadow dark:bg-slate-800">
+  <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <h2 class="font-bold">Commandes clients</h2>
+    <div class="flex gap-2 print:hidden">
+      <button id="csv" class="btn-petit">Excel (CSV)</button>
+      <button class="btn-petit" onclick="window.print()">PDF / Imprimer</button>
+    </div>
+  </div>
+
+  <form method="get" class="mb-3 flex flex-wrap items-center gap-2 print:hidden">
+    <select name="statut" class="champ" onchange="this.form.submit()">
+      <option value="">Tous les statuts</option>
+      {% for s in statuts %}
+        <option value="{{ s }}" {% if statut == s %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+    <a href="{% url 'commandes' %}" class="mt-1 rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700">Réinitialiser</a>
+  </form>
+
+  <!-- cachée tant que rien n'est coché -->
+  <div id="barre" class="mb-3 hidden flex-wrap items-center gap-2 rounded-lg bg-blue-500/10 px-3 py-2 text-sm print:hidden">
+    <strong id="nombre"></strong>
+    <button class="btn-petit" onclick="ouvrirAssigner(selection())">Assigner à un agent</button>
+    <button class="btn-petit text-red-700" onclick="ouvrirAnnuler(selection())">Annuler les commandes</button>
+    <button class="btn-petit" onclick="document.getElementById('csv').click()">Exporter la sélection</button>
+  </div>
+
+  <div class="overflow-x-auto">
+    <table id="tableau" class="w-full text-left text-sm [&_th]:px-2 [&_td]:px-2">
+      <thead class="text-xs uppercase text-slate-500">
+        <tr class="border-b border-slate-200 dark:border-slate-700">
+          <th class="p-2 print:hidden"><input type="checkbox" id="tout" aria-label="Tout sélectionner"></th>
+          <th>Réf.</th>
+          <th>Date</th>
+          <th>Client</th>
+          <th>Produits</th>
+          <th>Montant</th>
+          <th>Agent</th>
+          <th>Statut</th>
+          <th class="print:hidden">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in commandes %}
+          <tr class="border-b border-slate-100 dark:border-slate-700">
+            <td class="p-2 print:hidden"><input type="checkbox" class="choix" aria-label="Sélectionner"></td>
+            <td class="py-3">{{ c.ref }}</td>
+            <td>{{ c.date }}</td>
+            <td>{{ c.client }}</td>
+            <td>{{ c.lignes|length }} produit(s)</td>
+            <td>{{ c.total }} FCFA</td>
+            <td class="agent">{{ c.agent|default:"—" }}</td>
+            <td class="statut"><span class="whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold {{ c.couleur }}">{{ c.statut }}</span></td>
+            <td class="whitespace-nowrap print:hidden">
+              <button class="btn-petit" data-detail="d-{{ c.ref }}">Détails</button>
+              {% if c.modifiable %}
+                <button class="btn-petit assigner" onclick="ouvrirAssigner([this.closest('tr')])">{% if c.agent %}Réassigner{% else %}Assigner{% endif %}</button>
+                <button class="btn-petit annuler text-red-700" onclick="ouvrirAnnuler([this.closest('tr')])">Annuler</button>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="9" class="py-3">Aucune commande</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- une fenêtre de détail cachée par commande -->
+{% for c in commandes %}
+  <dialog id="d-{{ c.ref }}" class="m-auto w-full max-w-md rounded-xl p-5 dark:bg-slate-800 dark:text-slate-200">
+    <h2 class="text-lg font-bold">Commande {{ c.ref }}</h2>
+    <p class="mb-3 text-sm">{{ c.client }} · {{ c.statut }}</p>
+    <ul class="text-sm">
+      {% for l in c.lignes %}
+        <li class="flex justify-between py-1"><span>{{ l.produit }} ({{ l.prix }} FCFA) × {{ l.qte }}</span><span>{{ l.sous_total }} FCFA</span></li>
+      {% endfor %}
+    </ul>
+    <p class="mt-3 text-right font-bold">Total : {{ c.total }} FCFA</p>
+    <form method="dialog" class="mt-3 text-right"><button class="btn-petit">Fermer</button></form>
+  </dialog>
+{% endfor %}
+
+<!-- fenêtre : assigner -->
+<dialog id="dlg-assigner" class="m-auto w-full max-w-sm rounded-xl p-4 dark:bg-slate-800 dark:text-slate-100">
+  <h3 class="mb-3 font-semibold">Assigner à un agent</h3>
+  <form method="dialog" onsubmit="validerAssignation(this)">
+    <select name="agent" class="champ w-full" required>
+      <option value="">Choisir un agent</option>
+      {% for a in agents %}<option>{{ a.nom }}</option>{% endfor %}
+    </select>
+    <div class="mt-3 flex justify-end gap-2">
+      <button type="button" class="btn-petit" onclick="this.closest('dialog').close()">Annuler</button>
+      <button class="btn-petit">Valider</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- fenêtre : annuler -->
+<dialog id="dlg-annuler" class="m-auto w-full max-w-sm rounded-xl p-4 dark:bg-slate-800 dark:text-slate-100">
+  <h3 class="mb-2 font-semibold">Annuler la commande</h3>
+  <p id="texte-annuler" class="mb-4 text-sm"></p>
+  <div class="flex justify-end gap-2">
+    <button class="btn-petit" onclick="this.closest('dialog').close()">Retour</button>
+    <button class="rounded-lg bg-red-600 px-3 py-1.5 text-sm text-white" onclick="validerAnnulation()">Confirmer</button>
+  </div>
+</dialog>
+
+<!-- script 1 : détails, sélection, export -->
+<script>
+  // ouvrir le détail
+  document.querySelectorAll('[data-detail]').forEach(b =>
+    b.addEventListener('click', () => document.getElementById(b.dataset.detail).showModal()));
+
+  // sélection des commandes
+  const tout = document.getElementById('tout');
+  const cases = [...document.querySelectorAll('.choix')];
+
+  function majBarre() {
+    const n = cases.filter(c => c.checked).length;
+    document.getElementById('nombre').textContent = n + ' sélectionné(s)';
+    const barre = document.getElementById('barre');
+    barre.classList.toggle('hidden', n === 0);
+    barre.classList.toggle('flex', n > 0);
+    tout.checked = n > 0 && n === cases.length;
+    tout.indeterminate = n > 0 && n < cases.length;
+  }
+
+  tout.addEventListener('change', () => {
+    cases.forEach(c => c.checked = tout.checked);
+    majBarre();
+  });
+  cases.forEach(c => c.addEventListener('change', majBarre));
+
+  // export : les lignes cochées, ou toutes si rien n'est coché
+  document.getElementById('csv').addEventListener('click', () => {
+    let lignes = [...document.querySelectorAll('#tableau tbody tr')];
+    const cochees = lignes.filter(l => l.querySelector('.choix:checked'));
+    if (cochees.length) lignes = cochees;
+    lignes.unshift(document.querySelector('#tableau thead tr'));
+    const texte = lignes.map(l => [...l.cells].slice(1, -1)   // sans case ni actions
+      .map(c => '"' + c.innerText.trim() + '"').join(';')).join('\n');
+    const lien = document.createElement('a');
+    lien.href = URL.createObjectURL(new Blob(['\ufeff' + texte], { type: 'text/csv' }));
+    lien.download = 'commandes.csv';
+    lien.click();
+  });
+</script>
+
+<!-- script 2 : assigner et annuler -->
+<script>
+  let lignesVisees = [];   // les commandes sur lesquelles on agit
+
+  // lignes cochées qui sont encore modifiables
+  function selection() {
+    return [...document.querySelectorAll('#tableau .choix:checked')]
+      .map(c => c.closest('tr'))
+      .filter(tr => tr.querySelector('.assigner'));
+  }
+
+  function ouvrirAssigner(lignes) {
+    if (!lignes.length) return alert('Aucune commande modifiable.');
+    lignesVisees = lignes;
+    const fenetre = document.getElementById('dlg-assigner');
+    fenetre.querySelector('form').reset();
+    fenetre.showModal();
+  }
+
+  function ouvrirAnnuler(lignes) {
+    if (!lignes.length) return alert('Aucune commande modifiable.');
+    lignesVisees = lignes;
+    document.getElementById('texte-annuler').textContent =
+      'Voulez-vous annuler ' + lignes.length + ' commande(s) ?';
+    document.getElementById('dlg-annuler').showModal();
+  }
+
+  function validerAssignation(formulaire) {
+    const agent = formulaire.elements.agent.value;
+    lignesVisees.forEach(tr => {
+      tr.querySelector('.agent').textContent = agent;
+      tr.querySelector('.assigner').textContent = 'Réassigner';
+      changerStatut(tr, 'Confirmée', 'bg-blue-100 text-blue-800');
+    });
+  }
+
+  function validerAnnulation() {
+    lignesVisees.forEach(tr => {
+      changerStatut(tr, 'Annulée', 'bg-red-100 text-red-800');
+      tr.querySelector('.assigner').remove();
+      tr.querySelector('.annuler').remove();
+    });
+    document.getElementById('dlg-annuler').close();
+  }
+
+  // change le badge, puis retire la notification de la commande
+  function changerStatut(tr, statut, couleur) {
+    const badge = tr.querySelector('.statut span');
+    badge.textContent = statut;
+    badge.className = 'whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ' + couleur;
+
+    const ref = tr.cells[1].textContent.trim();
+    document.querySelectorAll('#panneau a').forEach(a => {
+      if (a.textContent.includes(ref)) a.remove();
+    });
+    const nombre = document.querySelectorAll('#panneau a').length;
+    const pastille = document.getElementById('badge');
+    if (pastille) pastille.textContent = nombre;
+    if (pastille && nombre === 0) pastille.remove();
+  }
+</script>
+{% endblock %}

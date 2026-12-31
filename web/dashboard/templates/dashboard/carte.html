@@ -1,0 +1,37 @@
+<div id="carte" class="relative z-0 h-80 rounded-lg"></div>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+{{ points_carte|json_script:"donnees-carte" }}
+<script>
+  const points = JSON.parse(document.getElementById('donnees-carte').textContent);
+  const carte = L.map('carte').setView([6, 10], 6);   // vue par défaut
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap', referrerPolicy: 'strict-origin-when-cross-origin'
+  }).addTo(carte);
+    // un rond par point, gardé avec son nom
+  const marqueurs = points.map(p => {
+    const nom = document.createElement('span');
+    nom.textContent = p.nom;
+    const rond = L.circleMarker([p.lat, p.lng],
+      { color: p.type === 'agent' ? '#6F4E37' : '#1E3A8A' }).bindPopup(nom);
+    return { nom: p.nom, rond: rond };
+  });
+
+  function afficherPoints() {
+    const choisis = [...document.querySelectorAll('.choix:checked')].map(c => c.value);
+    const visibles = [];
+    marqueurs.forEach(m => {
+      if (!choisis.length || choisis.includes(m.nom)) {   // rien de coché = tout afficher
+        m.rond.addTo(carte);
+        visibles.push(m.rond.getLatLng());
+      } else {
+        m.rond.remove();
+      }
+    });
+    if (visibles.length) carte.fitBounds(visibles, { padding: [20, 20], maxZoom: 13 });
+  }
+
+  afficherPoints();
+  document.addEventListener('change', afficherPoints);   // à chaque case cochée
+  window.addEventListener('beforeprint', () => { carte.invalidateSize(); afficherPoints(); });
+</script>

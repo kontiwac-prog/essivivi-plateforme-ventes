@@ -1,0 +1,30 @@
+<script>
+  document.querySelectorAll('[data-detail]').forEach(b =>
+    b.addEventListener('click', () => document.getElementById(b.dataset.detail).showModal()));
+
+  const tout = document.getElementById('tout');
+  const cases = [...document.querySelectorAll('.choix')];
+  function majBarre() {
+    const n = cases.filter(c => c.checked).length;
+    document.getElementById('nombre').textContent = n + ' sélectionné(s)';
+    document.getElementById('barre').classList.toggle('hidden', n === 0);
+    document.getElementById('barre').classList.toggle('flex', n > 0);
+    tout.checked = n > 0 && n === cases.length;
+    tout.indeterminate = n > 0 && n < cases.length;
+  }
+  tout.addEventListener('change', () => { cases.filter(c => !c.closest('tr').hidden).forEach(c => c.checked = tout.checked); majBarre(); });
+  cases.forEach(c => c.addEventListener('change', majBarre));
+
+  document.getElementById('csv').addEventListener('click', () => {
+    let lignes = [...document.querySelectorAll('#tableau tbody tr')].filter(l => !l.hidden);
+    const cochees = lignes.filter(l => l.querySelector('.choix:checked'));
+    if (cochees.length) lignes = cochees;
+    lignes.unshift(document.querySelector('#tableau thead tr'));
+    const texte = lignes.map(l => [...l.cells].filter(c => !c.classList.contains('print:hidden'))
+      .map(c => '"' + c.innerText.trim() + '"').join(';')).join('\n');
+    const lien = document.createElement('a');
+    lien.href = URL.createObjectURL(new Blob(['\ufeff' + texte], { type: 'text/csv' }));
+    lien.download = '{{ fichier }}.csv';
+    lien.click();
+  });
+</script>
