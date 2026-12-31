@@ -2,11 +2,7 @@ def get_statistiques():
     return {'ca_periode':'712 400', 'ca_total':'9 219 500', 'depots':24, 'agents':3, 'meilleur_point':'Restaurant Chez Mama'}
 
 def get_stock_bas():
-    produits = [
-        {'nom': 'Guinness', 'stock': 96, 'seuil': 120},
-        {'nom': 'Castel', 'stock': 260, 'seuil': 100},
-    ]
-    return [p for p in produits if p['stock'] <= p['seuil']]
+    return [p for p in get_produits() if p['stock'] <= p['seuil']]
 
 def preparer_barres(donnees):
     # Le plus grand montant de la liste
@@ -175,7 +171,9 @@ def get_ventes():
     
 def get_utilisateurs():
     return [
-        {'id': 1, 'nom': 'Mbarga', 'prenom': 'K.', 'email': 'k.mbarga@essivivi.tg', 'telephone': '+228 90 11 22 33', 'role': 'agent', 'actif': True},
-        {'id': 2, 'nom': 'Tchoumi', 'prenom': 'M.', 'email': 'm.tchoumi@essivivi.tg', 'telephone': '+228 91 22 33 44', 'role': 'agent', 'actif': False},
-        {'id': 3, 'nom': 'ESSIVIVI', 'prenom': 'Admin', 'email': 'admin@essivivi.tg', 'telephone': '+228 92 33 44 55', 'role': 'admin', 'actif': True},
+        {'nom': 'K. Mbarga', 'email': 'k.mbarga@essivivi.cm', 'telephone': '+237 6 90 11 22 33', 'role': 'Agent', 'zone': 'Douala', 'statut': 'Actif'},
+        {'nom': 'M. Tchoumi', 'email': 'm.tchoumi@essivivi.cm', 'telephone': '+237 6 91 22 33 44', 'role': 'Agent', 'zone': 'Yaoundé', 'statut': 'Actif'},
+        {'nom': 'T. Ngo', 'email': 't.ngo@essivivi.cm', 'telephone': '+237 6 92 33 44 55', 'role': 'Agent', 'zone': 'Douala', 'statut': 'Actif'},
+        {'nom': 'J. Nkoulou', 'email': 'j.nkoulou@essivivi.cm', 'telephone': '+237 6 93 44 55 66', 'role': 'Responsable', 'zone': 'Douala', 'statut': 'Actif'},
+        {'nom': 'Admin', 'email': 'admin@essivivi.cm', 'telephone': '+237 6 94 55 66 77', 'role': 'Administrateur', 'zone': 'Douala', 'statut': 'Actif'},
     ]

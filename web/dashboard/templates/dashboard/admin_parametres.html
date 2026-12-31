@@ -1,0 +1,47 @@
+{% extends 'dashboard/base_admin.html' %}
+{% block titre %}Paramètres{% endblock %}
+{% block entete %}Paramètres{% endblock %}
+
+{% block contenu %}
+<div class="max-w-2xl space-y-4">
+    <div class="rounded-xl bg-white p-4 shadow-sm dark:bg-slate-800">
+        <h2 class="mb-3 font-bold">Paramètres généraux</h2>
+        <form class="parametres space-y-2 text-sm">
+            <label class="block">Nom de l'entreprise <input name="entreprise" value="{{ p.entreprise }}" class="champ w-full" required></label>
+            <label class="block">Devise
+                <select name="devise" class="champ w-full">
+                    {% for d in devises %}<option {% if d == p.devise %}selected{% endif %}>{{ d }}</option>{% endfor %}
+                </select>
+            </label>
+            <button class="rounded-lg bg-blue-900 px-4 py-2 font-semibold text-white">Enregistrer</button>
+        </form>
+    </div>
+
+    <div class="rounded-xl bg-white p-4 shadow-sm dark:bg-slate-800">
+        <h2 class="mb-3 font-bold">Sécurité</h2>
+        <form class="parametres space-y-2 text-sm">
+            <label class="block">Authentification à deux facteurs
+                <select name="tfa" class="champ w-full">
+                    <option>Obligatoire pour tous</option>
+                    <option>Optionnelle</option>
+                </select>
+            </label>
+            <label class="block">Durée de validité du code 2FA (secondes) <input name="validite" type="number" min="1" value="{{ p.validite }}" class="champ w-full" required></label>
+            <label class="block">Nombre maximal de tentatives de connexion <input name="tentatives" type="number" min="1" value="{{ p.tentatives }}" class="champ w-full" required></label>
+            <button class="rounded-lg bg-blue-900 px-4 py-2 font-semibold text-white">Enregistrer</button>
+        </form>
+    </div>
+</div>
+
+<p id="message" role="status" class="fixed left-1/2 top-4 z-50 hidden -translate-x-1/2 rounded-lg bg-slate-900 px-4 py-2 text-sm text-white">Paramètres enregistrés</p>
+
+<script>
+    document.querySelectorAll('.parametres').forEach(formulaire =>
+        formulaire.addEventListener('submit', e => {
+            e.preventDefault();    // l'enregistrement réel se fera avec l'API
+            const m = document.getElementById('message');
+            m.classList.remove('hidden');
+            setTimeout(() => m.classList.add('hidden'), 2500);
+        }));
+</script>
+{% endblock %}

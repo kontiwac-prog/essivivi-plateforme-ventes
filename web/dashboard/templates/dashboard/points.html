@@ -8,7 +8,14 @@
     <select name="periode" class="champ" onchange="this.form.submit()">
       <option value="7" {% if filtres.periode == '7' %}selected{% endif %}>7 derniers jours</option>
       <option value="30" {% if filtres.periode == '30' %}selected{% endif %}>30 derniers jours</option>
+      <option value="perso" {% if filtres.periode == 'perso' %}selected{% endif %}>Personnalisée</option>
     </select>
+  </label>
+  {% if filtres.periode == 'perso' %}
+    <label>Du <input type="date" name="du" value="{{ filtres.du }}" class="champ" onchange="this.form.submit()"></label>
+    <label>Au <input type="date" name="au" value="{{ filtres.au }}" class="champ" onchange="this.form.submit()"></label>
+  {% endif %}
+  </select>
   </label>
   <label>Agent
     <select name="agent" class="champ" onchange="this.form.submit()">

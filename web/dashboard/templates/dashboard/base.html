@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ESSIVIVI - {% block titre %}{% endblock %}</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tom-select@2.4.3/dist/css/tom-select.css">
     <style type="text/tailwindcss">
         @custom-variant dark (&:where(.dark, .dark *));
         nav a { @apply rounded-lg px-3 py-2 hover:bg-white/10; }
@@ -12,9 +13,15 @@
         .champ { @apply mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800; }
         .btn-petit { @apply rounded-md border border-slate-200 bg-white px-3 py-1 text-xs font-semibold dark:border-slate-700 dark:bg-slate-900; }
         .leaflet-container { isolation: isolate; }
+        .ts-wrapper.champ { border: 0; padding: 0; background: transparent; min-width: 13rem; }
+        .dark .ts-wrapper .ts-control, .dark .ts-wrapper .ts-control input, .dark .ts-dropdown { background: #1e293b; color: #e2e8f0; border-color: #334155; }
+        .ts-wrapper .ts-control { border-radius: 0.5rem; }
+        .dark .ts-dropdown .active { background: #334155; color: #fff; }
         @page { size: A4 landscape; margin: 1cm; }
         body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
         @media print {
+            .champ { display: none; }
+            header { background: white; }
             #tableau:has(.choix:checked) tbody tr:not(:has(.choix:checked)) {
                 display: none;
             }
@@ -117,6 +124,16 @@
 
         document.getElementById('cloche').addEventListener('click', () =>
             document.getElementById('panneau').classList.toggle('hidden'));
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/tom-select@2.4.3/dist/js/tom-select.complete.min.js"></script>
+    <script>
+        document.querySelectorAll('form[method="get"] select[name="agent"], form[method="get"] select[name="zone"]')
+            .forEach(liste => new TomSelect(liste, {
+                allowEmptyOption: true,
+                maxOptions: null,
+                plugins: ['dropdown_input'],    // champ de recherche dans la liste
+                render: { no_results: () => '<div class="no-results">Aucun résultat</div>' }
+            }));
     </script>
 </body>
 </html>

@@ -14,10 +14,10 @@ urlpatterns = [
     path('rapports/', views.rapports, name='rapports'),
     
     # Administrateur
-    path('administration/tableau_de_bord/', views.admin_page, {'titre': 'Tableau de bord'}, name='admin_tableau_de_bord'),
+    path('administration/tableau_de_bord/', views.admin_tableau_de_bord, name='admin_tableau_de_bord'),
     path('administration/utilisateurs/', views.admin_utilisateurs, name='admin_utilisateurs'),
-    path('administration/clients/', views.admin_page, {'titre': 'Clients'}, name='admin_clients'),
-    path('administration/points/', views.admin_page, {'titre': 'Points de dépôt'}, name='admin_points'),
-    path('administration/produits/', views.admin_page, {'titre': 'Catalogue produits'}, name='admin_produits'),
-    path('administration/parametres/', views.admin_page, {'titre': 'Paramètres'}, name='admin_parametres'),
+    path('administration/clients/', views.admin_clients, name='admin_clients'),
+    path('administration/points/', views.admin_points, name='admin_points'),
+    path('administration/produits/', views.admin_produits, name='admin_produits'),
+    path('administration/parametres/', views.admin_parametres, name='admin_parametres'),
 ]
