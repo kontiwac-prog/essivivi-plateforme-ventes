@@ -51,11 +51,14 @@
             </nav>
             <div class="mt-auto pt-4">  <!-- mt-auto pousse le bloc tout en bas -->
                 {% block utilisateur %}
-                <button class="mb-3 flex w-full items-center gap-3 text-left" onclick="document.getElementById('profil').showModal()">
-                    <span class="grid size-9 place-items-center rounded-full bg-amber-900 text-xs font-bold">JN</span>
-                    <span class="text-sm"><strong>J. Nkoulou</strong><br><small class="text-white/60">Responsable commercial</small></span>
-                </button>
-                <a href="{% url 'connexion' %}" class="block w-full rounded-lg border border-white/30 py-2 text-center text-sm font-semibold">Déconnexion</a>
+                    <button class="mb-3 flex w-full items-center gap-3 text-left" onclick="document.getElementById('profil').showModal()">
+                        <span class="grid size-9 place-items-center rounded-full bg-amber-900 text-xs font-bold">{{ request.session.initiales }}</span>
+                        <span class="text-sm"><strong>{{ request.session.nom }}</strong><br><small class="text-white/60">Responsable commercial</small></span>
+                    </button>
+                    <form method="post" action="{% url 'deconnexion' %}">
+                        {% csrf_token %}
+                        <button class="block w-full rounded-lg border border-white/30 py-2 text-center text-sm font-semibold">Déconnexion</button>
+                    </form>
                 {% endblock %}
             </div>
         </aside>

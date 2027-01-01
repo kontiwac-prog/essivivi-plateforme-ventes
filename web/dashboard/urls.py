@@ -1,8 +1,9 @@
 from django.urls import path
-from .import views
+from .import views, authentification
 
 urlpatterns = [
-    path('connexion/', views.connexion, name='connexion'),
+    path('connexion/', authentification.connexion, name='connexion'),
+    path('deconnexion/', authentification.deconnexion, name='deconnexion'),
     
     # Responsable commercial
     path('', views.tableau_de_bord, name='tableau_de_bord'),
