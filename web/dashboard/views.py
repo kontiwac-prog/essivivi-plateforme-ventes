@@ -1,5 +1,7 @@
-from django.shortcuts import render
+from django.contrib import messages
+from django.shortcuts import redirect, render
 from .import services
+from .api import ErreurAPI, appeler
 from .services import get_produits, get_stock_agents, get_agents, get_mouvements, get_ventes, get_zones
 from datetime import date, timedelta
 
@@ -300,16 +302,50 @@ def admin_page(request, titre):
     return render(request, 'dashboard/admin_page.html', {'titre': titre})
 
 def admin_utilisateurs(request):
-    # un compte lié à des ventes ou des commandes ne peut pas être supprimé
-    lies = {v['agent'] for v in get_ventes()} | {c['agent'] for c in services.get_commandes()}
-    utilisateurs = services.get_utilisateurs()
-    for u in utilisateurs:
-        u['lie'] = '1' if u['nom'] in lies else ''
+    jeton = request.session['jeton']
+    if request.method == 'POST':
+        action = request.POST.get('action')
+        try:
+            if action == 'statut':          # bloquer ou débloquer
+                actif = request.POST.get('actif') == '1'
+                for i in request.POST.get('ids', '').split(','):
+                    appeler('PATCH', f'/utilisateurs/{int(i)}', {'actif': actif}, jeton)
+                messages.success(request, 'Compte débloqué' if actif else 'Compte(s) bloqué(s)')
+            elif action == 'modifier':
+                compte = {c: request.POST.get(c, '') for c in ['prenom', 'nom', 'telephone']}
+                compte['matricule'] = request.POST.get('matricule') or None
+                appeler('PATCH', f"/utilisateurs/{int(request.POST['id'])}", compte, jeton)
+                messages.success(request, 'Compte modifié')
+            else:                           # création
+                champs = ['prenom', 'nom', 'email', 'telephone', 'mot_de_passe', 'role']
+                compte = {c: request.POST.get(c, '') for c in champs}
+                compte['matricule'] = request.POST.get('matricule') or None
+                appeler('POST', '/utilisateurs', compte, jeton)
+                messages.success(request, 'Compte créé')
+        except ErreurAPI as e:
+            messages.error(request, str(e))
+        return redirect('admin_utilisateurs')
+
+    comptes = appeler('GET', '/utilisateurs', jeton=jeton)
+    roles = {'admin': 'Administrateur', 'agent': 'Agent'}
+    utilisateurs = [{
+        'id': c['id'],
+        'nom': f"{c['prenom']} {c['nom']}",
+        'prenom': c['prenom'],
+        'famille': c['nom'],
+        'matricule': c['matricule'] or '',
+        'email': c['email'],
+        'telephone': c['telephone'],
+        'role': roles[c['role']],
+        'zone': '—',
+        'statut': 'Actif' if c['actif'] else 'Bloqué',
+    } for c in comptes]
     return render(request, 'dashboard/admin_utilisateurs.html', {
         'utilisateurs': utilisateurs,
         'zones': get_zones(),
         'cartes': ['Comptes', 'Actifs', 'Bloqués'],
     })
+    
     
 def admin_tableau_de_bord(request):
     utilisateurs = services.get_utilisateurs()

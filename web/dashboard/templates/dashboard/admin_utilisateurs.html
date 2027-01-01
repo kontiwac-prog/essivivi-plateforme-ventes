@@ -54,7 +54,6 @@
             <button class="btn-petit" data-action="modifier">Modifier</button>
             <button class="btn-petit bloquer" data-action="bloquer"></button>
             <button class="btn-petit" data-action="reinit">Réinit. MDP</button>
-            <button class="btn-petit text-red-700" data-action="supprimer">Supprimer</button>
         </td>
     </tr>
 </template>
@@ -75,6 +74,48 @@
         </div>
     </form>
 </dialog>
+
+<dialog id="dlg-creer" class="m-auto w-full max-w-md rounded-xl p-5 dark:bg-slate-800 dark:text-slate-200">
+    <h2 class="mb-3 font-bold">Ajouter · Compte</h2>
+    <form method="post" class="space-y-2 text-sm">
+        {% csrf_token %}
+        <label class="block">Prénom <input name="prenom" class="champ w-full" required></label>
+        <label class="block">Nom <input name="nom" class="champ w-full" required></label>
+        <label class="block">Email <input name="email" type="email" class="champ w-full" required></label>
+        <label class="block">Téléphone <input name="telephone" type="tel" class="champ w-full" required></label>
+        <label class="block">Rôle <select name="role" class="champ w-full"><option value="agent">Agent</option><option value="admin">Administrateur</option></select></label>
+        <label class="block">Matricule (facultatif) <input name="matricule" class="champ w-full"></label>
+        <label class="block">Mot de passe temporaire <input name="mot_de_passe" type="text" class="champ w-full" minlength="8" autocomplete="off" required></label>
+        <div class="flex justify-end gap-2">
+            <button type="button" class="btn-petit" onclick="this.closest('dialog').close()">Annuler</button>
+            <button class="btn-petit">Valider</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog id="dlg-modifier" class="m-auto w-full max-w-md rounded-xl p-5 dark:bg-slate-800 dark:text-slate-200">
+    <h2 class="mb-3 font-bold">Modifier · Compte</h2>
+    <form method="post" class="space-y-2 text-sm">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="modifier">
+        <input type="hidden" name="id">
+        <label class="block">Prénom <input name="prenom" class="champ w-full" required></label>
+        <label class="block">Nom <input name="nom" class="champ w-full" required></label>
+        <label class="block">Téléphone <input name="telephone" type="tel" class="champ w-full"></label>
+        <label class="block">Matricule (facultatif) <input name="matricule" class="champ w-full"></label>
+        <div class="flex justify-end gap-2">
+            <button type="button" class="btn-petit" onclick="this.closest('dialog').close()">Annuler</button>
+            <button class="btn-petit">Valider</button>
+        </div>
+    </form>
+</dialog>
+
+<form id="envoi" method="post" class="hidden">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="statut">
+    <input type="hidden" name="ids">
+    <input type="hidden" name="actif">
+</form>
 
 <dialog id="dlg-confirmer" class="m-auto w-full max-w-sm rounded-xl p-5 dark:bg-slate-800 dark:text-slate-200">
     <h2 class="mb-2 font-bold">Confirmation</h2>
@@ -189,33 +230,46 @@
         message('Enregistré');
     });
 
-    function changerStatut(tr, statut) {
-        tr.dataset.statut = statut;
-        peindre(tr);
+    // envoie le blocage ou le déblocage à Django
+    function changerStatut(lignes, actif) {
+        const envoi = document.getElementById('envoi');
+        envoi.elements.ids.value = lignes.map(l => l.dataset.id).join(',');
+        envoi.elements.actif.value = actif ? '1' : '0';
+        envoi.submit();
     }
 
     const actions = {
-        creer: () => ouvrirCompte(null),
-        modifier: tr => ouvrirCompte(tr),
+        creer: () => {
+            const dlg = document.getElementById('dlg-creer');
+            const lettres = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            dlg.querySelector('[name=mot_de_passe]').value =
+                [...crypto.getRandomValues(new Uint32Array(10))].map(n => lettres[n % lettres.length]).join('');
+            dlg.showModal();
+        },
+                modifier: tr => {
+            const dlg = document.getElementById('dlg-modifier');
+            const champs = dlg.querySelector('form').elements;
+            champs.namedItem('id').value = tr.dataset.id;
+            champs.prenom.value = tr.dataset.prenom;
+            champs.nom.value = tr.dataset.famille;
+            champs.telephone.value = tr.dataset.telephone;
+            champs.matricule.value = tr.dataset.matricule;
+            dlg.showModal();
+        },
         bloquer: tr => {
             if (tr.dataset.role === 'Administrateur') return message('Impossible de bloquer le compte administrateur');
             const statut = tr.dataset.statut === 'Actif' ? 'Bloqué' : 'Actif';
             confirmer((statut === 'Bloqué' ? 'Bloquer' : 'Débloquer') + ' le compte de ' + tr.dataset.nom + ' ?',
-                      () => changerStatut(tr, statut));
+                      () => changerStatut([tr], statut === 'Actif'));
         },
         'bloquer-selection': () => {
             const choisies = [...corps.rows].filter(l => l.querySelector('.choix').checked && l.dataset.role !== 'Administrateur');
             if (!choisies.length) return message('Impossible de bloquer le compte administrateur');
             confirmer('Bloquer ' + choisies.length + ' compte(s) ?',
-                      () => choisies.forEach(l => changerStatut(l, 'Bloqué')));
+                      () => changerStatut(choisies, false));
         },
         reinit: tr => confirmer('Envoyer un lien de réinitialisation à ' + tr.dataset.email + ' ?',
                                 () => message('Lien envoyé (simulation)')),
-        supprimer: tr => {
-            if (tr.dataset.role === 'Administrateur') return message('Impossible de supprimer le compte administrateur');
-            if (tr.dataset.lie) return message('Suppression impossible : un historique est lié à ce compte');
-            confirmer('Supprimer « ' + tr.dataset.nom + ' » ?', () => tr.remove());
-        }
     };
 
     document.addEventListener('click', e => {
@@ -237,5 +291,6 @@
 
     JSON.parse(document.getElementById('donnees-utilisateurs').textContent).forEach(ajouter);
     actualiser();
+    {% for m in messages %}message('{{ m|escapejs }}');{% endfor %}
 </script>
 {% endblock %}
