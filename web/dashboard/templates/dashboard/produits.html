@@ -4,6 +4,9 @@
 {% block entete %}Produits &amp; stocks{% endblock %}
 
 {% block contenu %}
+{% for m in messages %}
+  <p role="status" class="mb-3 rounded-lg bg-blue-500/10 px-3 py-2 text-sm print:hidden">{{ m }}</p>
+{% endfor %}
 <div class="mb-5 grid grid-cols-2 gap-3 xl:grid-cols-4">
   {% for titre, valeur in cartes %}
   <div class="rounded-xl border-l-4 border-sky-500 bg-white p-4 shadow dark:bg-slate-800">
@@ -18,7 +21,7 @@
   <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
     <h2 class="font-semibold">Stock par produit</h2>
     <div class="flex flex-wrap gap-2 print:hidden">
-      <button class="btn-petit" onclick="ouvrir('dlg-stock', {})">Ajouter du stock</button>
+      <button class="btn-petit opacity-40" disabled title="En attente de l'API">Ajouter du stock</button>
       <button class="btn-petit" onclick="ouvrirProduit()">Ajouter un produit</button>
       <button class="btn-petit" id="csv">Excel</button>
       <button class="btn-petit" onclick="window.print()">PDF</button>
@@ -28,7 +31,7 @@
   <div id="barre" class="mb-3 hidden items-center gap-2 rounded-lg bg-blue-500/10 px-3 py-2 text-sm print:hidden">
     <strong id="nombre"></strong>
     <button class="btn-petit" onclick="document.getElementById('csv').click()">Exporter la sélection</button>
-    <button class="btn-petit" onclick="supprimerSelection()">Supprimer</button>
+    <button class="btn-petit opacity-40" disabled title="En attente de l'API">Supprimer</button>
   </div>
 
   <div class="overflow-x-auto">
@@ -59,9 +62,9 @@
             {% endif %}
           </td>
           <td class="whitespace-nowrap print:hidden">
-            <button class="btn-petit" onclick="ouvrirMouvement(this)" data-nom="{{ p.nom }}">Mouvement</button>
-            <button class="btn-petit" onclick="ouvrirProduit(this)" data-nom="{{ p.nom }}" data-categorie="{{ p.categorie }}" data-prix="{{ p.prix }}" data-seuil="{{ p.seuil }}">Modifier</button>
-            <button class="btn-petit" onclick="supprimer(this)" data-nom="{{ p.nom }}">Supprimer</button>
+            <button class="btn-petit opacity-40" disabled title="En attente de l'API">Mouvement</button>
+            <button class="btn-petit opacity-40" disabled title="En attente de l'API">Modifier</button>
+            <button class="btn-petit opacity-40" disabled title="En attente de l'API">Supprimer</button>
           </td>
         </tr>
         {% endfor %}
@@ -161,16 +164,18 @@
 
 <!-- FENÊTRE PRODUIT -->
 <dialog id="dlg-produit" class="m-auto w-full max-w-md rounded-xl p-4 dark:bg-slate-800 dark:text-slate-100">
-  <h3 class="mb-3 font-semibold">Produit</h3>
-  <form method="dialog" onsubmit="attenteApi()" class="space-y-2">
+  <h3 class="mb-3 font-semibold">Ajouter un produit</h3>
+  <form method="post" class="space-y-2">
+    {% csrf_token %}
     <label class="block">Nom <input name="nom" class="champ w-full" required></label>
     <label class="block">Catégorie
-      <select name="categorie" class="champ w-full">
+      <select name="type_boisson" class="champ w-full" required>
+        <option value="">Choisir…</option>
         {% for nom in categories %}<option>{{ nom }}</option>{% endfor %}
       </select>
     </label>
-    <label class="block">Prix (FCFA) <input name="prix" type="number" min="0" class="champ w-full" required></label>
-    <label class="block">Seuil d'alerte <input name="seuil" type="number" min="0" class="champ w-full" required></label>
+    <label class="block">Prix (FCFA) <input name="prix_unitaire" type="number" min="1" class="champ w-full" required></label>
+    <label class="block">Stock <input name="stock" type="number" min="0" class="champ w-full" required></label>
     <div class="flex justify-end gap-2">
       <button type="button" class="btn-petit" onclick="this.closest('dialog').close()">Annuler</button>
       <button class="btn-petit">Enregistrer</button>
@@ -206,7 +211,10 @@
 <!-- FENÊTRE CATÉGORIE -->
 <dialog id="dlg-categorie" class="m-auto w-full max-w-md rounded-xl p-4 dark:bg-slate-800 dark:text-slate-100">
   <h3 class="mb-3 font-semibold">Catégorie</h3>
-  <form method="dialog" onsubmit="attenteApi()" class="space-y-2">
+  <form method="post" class="space-y-2">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="enregistrer">
+    <input type="hidden" name="ancien">
     <label class="block">Nom <input name="nom" class="champ w-full" required></label>
     <div class="flex justify-end gap-2">
       <button type="button" class="btn-petit" onclick="this.closest('dialog').close()">Annuler</button>
@@ -214,6 +222,12 @@
     </div>
   </form>
 </dialog>
+
+<form id="envoi-categorie" method="post" class="hidden">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="supprimer">
+  <input type="hidden" name="ancien">
+</form>
 
 <!-- FENÊTRE AJOUT DE STOCK -->
 <dialog id="dlg-stock" class="m-auto w-full max-w-md rounded-xl p-4 dark:bg-slate-800 dark:text-slate-100">
@@ -252,7 +266,10 @@
     fenetre.showModal();
   }
   function ouvrirProduit(bouton) { ouvrir('dlg-produit', bouton ? bouton.dataset : {}); }
-  function ouvrirCategorie(bouton) { ouvrir('dlg-categorie', bouton ? bouton.dataset : {}); }
+  function ouvrirCategorie(bouton) {
+    const nom = bouton ? bouton.dataset.nom : '';
+    ouvrir('dlg-categorie', { nom: nom, ancien: nom });
+  }
   function ouvrirMouvement(bouton) { ouvrir('dlg-mouvement', { produit: bouton.dataset.nom }); }
 
   let actionSuppression;   // ce qu'il faudra faire si on confirme
@@ -267,7 +284,11 @@
     document.getElementById('dlg-supprimer').close();
   }
   function supprimer(bouton) {
-    demander('Voulez-vous supprimer « ' + bouton.dataset.nom + ' » ?', () => bouton.closest('tr').remove());
+    demander('Voulez-vous supprimer « ' + bouton.dataset.nom + ' » ?', () => {
+      const envoi = document.getElementById('envoi-categorie');
+      envoi.elements.ancien.value = bouton.dataset.nom;
+      envoi.submit();
+    });
   }
   function supprimerSelection() {
     const cases = document.querySelectorAll('#tableau .choix:checked');

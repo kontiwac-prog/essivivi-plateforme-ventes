@@ -222,6 +222,10 @@ def points(request):
         'agents': services.get_agents(), 'zones': services.get_zones()})
         
 def produits(request):
+    if request.method == 'POST':
+        admin_produits(request)        # même traitement que côté administrateur
+        return redirect('produits')
+
     jeton = request.session['jeton']
     liste, par_categorie = [], {}
     for nom in categories.lire():
