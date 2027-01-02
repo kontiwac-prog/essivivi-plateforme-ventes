@@ -311,6 +311,10 @@ def admin_utilisateurs(request):
                 for i in request.POST.get('ids', '').split(','):
                     appeler('PATCH', f'/utilisateurs/{int(i)}', {'actif': actif}, jeton)
                 messages.success(request, 'Compte débloqué' if actif else 'Compte(s) bloqué(s)')
+            elif action == 'mdp':           # nouveau mot de passe temporaire
+                appeler('PATCH', f"/utilisateurs/{int(request.POST['ids'])}",
+                        {'mot_de_passe': request.POST.get('mot_de_passe', '')}, jeton)
+                messages.success(request, 'Mot de passe réinitialisé')
             elif action == 'modifier':
                 compte = {c: request.POST.get(c, '') for c in ['prenom', 'nom', 'telephone']}
                 compte['matricule'] = request.POST.get('matricule') or None

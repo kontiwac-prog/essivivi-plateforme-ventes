@@ -115,6 +115,7 @@
     <input type="hidden" name="action" value="statut">
     <input type="hidden" name="ids">
     <input type="hidden" name="actif">
+    <input type="hidden" name="mot_de_passe">
 </form>
 
 <dialog id="dlg-confirmer" class="m-auto w-full max-w-sm rounded-xl p-5 dark:bg-slate-800 dark:text-slate-200">
@@ -268,8 +269,17 @@
             confirmer('Bloquer ' + choisies.length + ' compte(s) ?',
                       () => changerStatut(choisies, false));
         },
-        reinit: tr => confirmer('Envoyer un lien de réinitialisation à ' + tr.dataset.email + ' ?',
-                                () => message('Lien envoyé (simulation)')),
+        reinit: tr => {
+            const lettres = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            const mdp = [...crypto.getRandomValues(new Uint32Array(10))].map(n => lettres[n % lettres.length]).join('');
+            confirmer('Nouveau mot de passe de ' + tr.dataset.nom + ' : ' + mdp + ' (notez-le avant de valider)', () => {
+                const champs = document.getElementById('envoi').elements;
+                champs.namedItem('action').value = 'mdp';
+                champs.ids.value = tr.dataset.id;
+                champs.mot_de_passe.value = mdp;
+                document.getElementById('envoi').submit();
+            });
+        },
     };
 
     document.addEventListener('click', e => {
