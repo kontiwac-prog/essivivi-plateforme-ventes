@@ -11,7 +11,6 @@
     <input id="recherche" type="search" placeholder="Rechercher un client…" class="champ mb-3 w-full max-w-xs">
     <div id="barre" class="mb-3 hidden items-center gap-2 rounded-lg bg-blue-500/10 px-3 py-2 text-sm">
         <strong id="nombre"></strong>
-        <button id="supprimer-selection" class="btn-petit text-red-700">Supprimer la sélection</button>
     </div>
     <div class="overflow-x-auto">
         <table id="tableau" class="w-full text-left text-sm [&_th]:px-2 [&_th]:py-2 [&_td]:px-2 [&_td]:py-3">
@@ -34,18 +33,19 @@
         <td><span class="statut"></span></td>
         <td class="whitespace-nowrap">
             <button class="btn-petit modifier">Modifier</button>
-            <button class="btn-petit supprimer text-red-700">Supprimer</button>
         </td>
     </tr>
 </template>
 
 <dialog id="dlg-client" class="m-auto w-full max-w-md rounded-xl p-5 dark:bg-slate-800 dark:text-slate-200">
     <h2 id="titre-client" class="mb-3 font-bold"></h2>
-    <form method="dialog" class="space-y-2 text-sm">
+    <form method="post" class="space-y-2 text-sm">
+        {% csrf_token %}
+        <input type="hidden" name="id">
+        <label class="block">Prénom <input name="prenom" class="champ w-full"></label>
         <label class="block">Nom <input name="nom" class="champ w-full" required></label>
-        <label class="block">Téléphone <input name="tel" type="tel" class="champ w-full" required></label>
+        <label class="block">Téléphone <input name="telephone" type="tel" class="champ w-full" required></label>
         <label class="block">Adresse <input name="adresse" class="champ w-full" required></label>
-        <label class="block">Statut <select name="statut" class="champ w-full"><option>Actif</option><option>Inactif</option></select></label>
         <div class="flex justify-end gap-2">
             <button type="button" class="btn-petit" onclick="this.closest('dialog').close()">Annuler</button>
             <button class="btn-petit">Valider</button>
@@ -62,7 +62,6 @@
     const form = fiche.querySelector('form');
     const tout = document.getElementById('tout');
     const champs = ['nom', 'tel', 'adresse', 'statut'];
-    let ligne = null;   // client en cours de modification (null = ajout)
 
     function peindre(tr) {
         champs.forEach(c => tr.querySelector('.' + c).textContent = tr.dataset[c]);
@@ -102,40 +101,24 @@
         setTimeout(() => m.classList.add('hidden'), 2500);
     }
 
-    // un client avec un historique est conservé
-    function supprimer(lignes) {
-        const libres = lignes.filter(l => !l.dataset.lie);
-        if (!libres.length) return message('Suppression impossible : un historique est lié');
-        if (!confirm('Supprimer ' + libres.length + ' client(s) ?')) return;
-        libres.forEach(l => l.remove());
-        actualiser();
-        if (libres.length < lignes.length) message('Les clients avec un historique sont conservés');
-    }
-
-    function ouvrir(tr) {
-        ligne = tr;
+        function ouvrir(tr) {
         form.reset();
-        if (tr) champs.forEach(c => form.elements[c].value = tr.dataset[c]);
+        const saisies = form.elements;
+        saisies.namedItem('id').value = tr ? tr.dataset.id : '';
+        if (tr) {
+            saisies.prenom.value = tr.dataset.prenom;
+            saisies.nom.value = tr.dataset.famille;
+            saisies.telephone.value = tr.dataset.tel;
+            saisies.adresse.value = tr.dataset.adresse;
+        }
         document.getElementById('titre-client').textContent = tr ? 'Modifier · Client' : 'Ajouter · Client';
         fiche.showModal();
     }
 
-    form.addEventListener('submit', () => {
-        const donnees = {};
-        champs.forEach(c => donnees[c] = form.elements[c].value);
-        if (ligne) { Object.assign(ligne.dataset, donnees); peindre(ligne); }
-        else ajouter(donnees);
-        actualiser();
-        message('Enregistré');
-    });
-
     document.getElementById('creer').addEventListener('click', () => ouvrir(null));
     corps.addEventListener('click', e => {
         if (e.target.closest('.modifier')) ouvrir(e.target.closest('tr'));
-        if (e.target.closest('.supprimer')) supprimer([e.target.closest('tr')]);
     });
-    document.getElementById('supprimer-selection').addEventListener('click', () =>
-        supprimer([...corps.rows].filter(l => l.querySelector('.choix').checked)));
     tout.addEventListener('change', () => {
         [...corps.rows].filter(l => !l.hidden).forEach(l => l.querySelector('.choix').checked = tout.checked);
         actualiser();
@@ -145,5 +128,6 @@
 
     JSON.parse(document.getElementById('donnees-clients').textContent).forEach(ajouter);
     actualiser();
+    {% for m in messages %}message('{{ m|escapejs }}');{% endfor %}
 </script>
 {% endblock %}

@@ -357,7 +357,7 @@ def admin_tableau_de_bord(request):
     cartes = [    # (libellé, valeur, page ouverte au clic)
         ('Comptes', len(comptes), 'admin_utilisateurs'),
         ('Comptes bloqués', bloques, 'admin_utilisateurs'),
-        ('Clients', len(services.get_clients()), 'admin_clients'),
+        ('Clients', len(appeler('GET', '/clients', jeton=request.session['jeton'])), 'admin_clients'),
         ('Points de dépôt', len(services.get_points()), 'admin_points'),
         ('Produits', len(get_produits()), 'admin_produits'),
     ]
@@ -366,11 +366,29 @@ def admin_tableau_de_bord(request):
     return render(request, 'dashboard/admin_tableau_de_bord.html', {'cartes': cartes, 'roles': roles})
 
 def admin_clients(request):
-    # un client lié à un point de dépôt ou à une commande ne peut pas être supprimé
-    lies = {p['nom'] for p in services.get_points()} |{c['client'] for c in services.get_commandes()}
-    clients = [{'nom': c['nom'], 'tel': c['tel'], 'adresse': c['adresse'], 'statut': 'Actif',
-                'lie': '1' if c['nom'] in lies else ''}
-               for c in services.get_clients()]
+    jeton = request.session['jeton']
+    if request.method == 'POST':
+        client = {c: request.POST.get(c, '') for c in ['prenom', 'nom', 'telephone', 'adresse']}
+        try:
+            if request.POST.get('id'):      # modification
+                appeler('PUT', f"/clients/{int(request.POST['id'])}", client, jeton)
+                messages.success(request, 'Client modifié')
+            else:                           # ajout
+                appeler('POST', '/clients', client, jeton)
+                messages.success(request, 'Client ajouté')
+        except ErreurAPI as e:
+            messages.error(request, str(e))
+        return redirect('admin_clients')
+
+    clients = [{
+        'id': c['id'],
+        'nom': f"{c['prenom']} {c['nom']}".strip(),
+        'prenom': c['prenom'],
+        'famille': c['nom'],
+        'tel': c['telephone'],
+        'adresse': c['adresse'],
+        'statut': '—',
+    } for c in appeler('GET', '/clients', jeton=jeton)]
     return render(request, 'dashboard/admin_clients.html', {'clients': clients})
 
 def admin_points(request):
