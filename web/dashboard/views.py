@@ -3,7 +3,7 @@ from django.shortcuts import redirect, render
 from .import categories, services
 from .api import ErreurAPI, appeler
 from .services import get_produits, get_stock_agents, get_agents, get_mouvements, get_ventes, get_zones
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 
 def tableau_de_bord(request):
@@ -143,20 +143,46 @@ def agents(request):
         'liste': liste, 'filtres': filtres, 'points_carte': points,
         'agents': services.get_agents(), 'zones': services.get_zones()})
     
+def milliers(nombre):
+    return f'{round(nombre):,}'.replace(',', ' ')
+
 def clients(request):
-    liste = services.get_clients()
-    commandes = services.get_commandes()
-    depots = services.get_derniers_depots()
-    couleurs = {'En attente': 'bg-amber-100 text-amber-800',
-                'Confirmée': 'bg-blue-100 text-blue-800',
-                'En livraison': 'bg-violet-100 text-violet-800',
-                'Livrée': 'bg-emerald-100 text-emerald-800',
-                'Annulée': 'bg-red-100 text-red-800'}
-    for c in commandes:
-        c['couleur'] = couleurs.get(c['statut'], '')
-    for c in liste:    # on rattache à chaque client ses commandes et ses dépôts
-        c['commandes'] = [x for x in commandes if x['client'] == c['nom']]
-        c['derniers'] = depots.get(c['id'], [])
+    jeton = request.session['jeton']
+    points = appeler('GET', '/points-depot', jeton=jeton)
+    depots = appeler('GET', '/depots', jeton=jeton)      # du plus récent au plus ancien
+    boissons = {b['id']: b['nom'] for b in appeler('GET', '/boissons', jeton=jeton)}
+
+    liste = []
+    for c in appeler('GET', '/clients', jeton=jeton):
+        ses_points = [p for p in points if p['client_id'] == c['id']]
+        numeros = {p['id'] for p in ses_points}
+        ses_depots = [d for d in depots if d['point_depot_id'] in numeros]
+
+        achats, derniers, dates = {}, [], []
+        for d in ses_depots:
+            jour = datetime.fromisoformat(d['date_heure']).strftime('%d/%m/%Y')
+            dates.append(jour)
+            for l in d['lignes']:
+                produit = boissons.get(l['boisson_id'], '—')
+                montant = round(l['quantite'] * l['prix_unitaire'])
+                achats[produit] = achats.get(produit, 0) + montant
+                derniers.append((jour, produit, l['quantite'], milliers(montant)))
+
+        meilleurs = sorted(achats.items(), key=lambda a: a[1], reverse=True)[:5]
+        liste.append({
+            'id': c['id'],
+            'nom': f"{c['prenom']} {c['nom']}".strip(),
+            'tel': c['telephone'],
+            'adresse': c['adresse'],
+            'depots': len(ses_depots),
+            'ca': milliers(sum(d['montant_percu'] for d in ses_depots)),
+            'dernier': dates[0] if dates else '—',
+            'points': [{'nom': p['nom'], 'type': p['type'].capitalize(),
+                        'gps': f"{p['latitude']}, {p['longitude']}"} for p in ses_points],
+            'produits': services.preparer_barres(meilleurs) if meilleurs else [],
+            'derniers': derniers[:5],
+            'commandes': [],      # l'API n'a pas encore de commandes
+        })
     return render(request, 'dashboard/clients.html', {'liste': liste})
 
 def points(request):
