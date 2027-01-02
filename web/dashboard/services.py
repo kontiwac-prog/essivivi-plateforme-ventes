@@ -168,12 +168,3 @@ def get_ventes():
         {'date': jour(3), 'point': 'Cafette Du Coin', 'agent': 'K. Mbarga', 'zone': 'Douala', 'produit': 'Castel', 'qte': 36, 'montant': 72000},
         {'date': jour(6), 'point': 'Bar Le Palmier', 'agent': 'T. Ngo', 'zone': 'Douala', 'produit': 'Guinness', 'qte': 24, 'montant': 60000},
     ]
-    
-def get_utilisateurs():
-    return [
-        {'nom': 'K. Mbarga', 'email': 'k.mbarga@essivivi.cm', 'telephone': '+237 6 90 11 22 33', 'role': 'Agent', 'zone': 'Douala', 'statut': 'Actif'},
-        {'nom': 'M. Tchoumi', 'email': 'm.tchoumi@essivivi.cm', 'telephone': '+237 6 91 22 33 44', 'role': 'Agent', 'zone': 'Yaoundé', 'statut': 'Actif'},
-        {'nom': 'T. Ngo', 'email': 't.ngo@essivivi.cm', 'telephone': '+237 6 92 33 44 55', 'role': 'Agent', 'zone': 'Douala', 'statut': 'Actif'},
-        {'nom': 'J. Nkoulou', 'email': 'j.nkoulou@essivivi.cm', 'telephone': '+237 6 93 44 55 66', 'role': 'Responsable', 'zone': 'Douala', 'statut': 'Actif'},
-        {'nom': 'Admin', 'email': 'admin@essivivi.cm', 'telephone': '+237 6 94 55 66 77', 'role': 'Administrateur', 'zone': 'Douala', 'statut': 'Actif'},
-    ]

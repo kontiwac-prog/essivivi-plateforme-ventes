@@ -352,17 +352,17 @@ def admin_utilisateurs(request):
     
     
 def admin_tableau_de_bord(request):
-    utilisateurs = services.get_utilisateurs()
-    bloques = sum(u['statut'] == 'Bloqué' for u in utilisateurs)
+    comptes = appeler('GET', '/utilisateurs', jeton=request.session['jeton'])
+    bloques = sum(not c['actif'] for c in comptes)
     cartes = [    # (libellé, valeur, page ouverte au clic)
-        ('Comptes', len(utilisateurs), 'admin_utilisateurs'),
+        ('Comptes', len(comptes), 'admin_utilisateurs'),
         ('Comptes bloqués', bloques, 'admin_utilisateurs'),
         ('Clients', len(services.get_clients()), 'admin_clients'),
         ('Points de dépôt', len(services.get_points()), 'admin_points'),
         ('Produits', len(get_produits()), 'admin_produits'),
     ]
-    roles = [(r, sum(u['role'] == r for u in utilisateurs))
-             for r in ('Agent', 'Responsable', 'Administrateur')]
+    roles = [(nom, sum(c['role'] == code for c in comptes))
+             for code, nom in (('agent', 'Agent'), ('admin', 'Administrateur'))]
     return render(request, 'dashboard/admin_tableau_de_bord.html', {'cartes': cartes, 'roles': roles})
 
 def admin_clients(request):
