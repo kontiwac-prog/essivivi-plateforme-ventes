@@ -11,14 +11,13 @@
     <input id="recherche" type="search" placeholder="Rechercher un produit…" class="champ mb-3 w-full max-w-xs">
     <div id="barre" class="mb-3 hidden items-center gap-2 rounded-lg bg-blue-500/10 px-3 py-2 text-sm">
         <strong id="nombre"></strong>
-        <button id="supprimer-selection" class="btn-petit text-red-700">Supprimer la sélection</button>
     </div>
     <div class="overflow-x-auto">
         <table id="tableau" class="w-full text-left text-sm [&_th]:px-2 [&_th]:py-2 [&_td]:px-2 [&_td]:py-3">
             <thead class="text-xs uppercase text-slate-500">
                 <tr class="border-b border-slate-200 dark:border-slate-700">
                     <th><input type="checkbox" id="tout" aria-label="Tout sélectionner"></th>
-                    <th>Produit</th><th>Catégorie</th><th>Prix unitaire</th><th>Stock</th><th>Seuil</th><th>Actions</th>
+                    <th>Produit</th><th>Catégorie</th><th>Prix unitaire</th><th>Stock</th><th>Seuil</th>
                 </tr>
             </thead>
             <tbody></tbody>
@@ -27,27 +26,48 @@
     </div>
 </div>
 
+<div class="mt-4 rounded-xl bg-white p-4 shadow-sm dark:bg-slate-800">
+    <h2 class="mb-3 font-bold">Catégories</h2>
+    {% for c in liste_categories %}
+    <form method="post" class="mb-2 flex flex-wrap items-center gap-2 text-sm">
+        {% csrf_token %}
+        <input type="hidden" name="ancien" value="{{ c.nom }}">
+        <input name="nom" value="{{ c.nom }}" aria-label="Nom de la catégorie" class="champ" {% if c.nombre %}disabled{% endif %}>
+        {% if c.nombre %}
+            <span class="text-slate-500">{{ c.nombre }} produit(s)</span>
+        {% else %}
+            <button name="action" value="modifier" class="btn-petit">Modifier</button>
+            <button name="action" value="supprimer" class="btn-petit text-red-700" onclick="return confirm('Supprimer cette catégorie ?')">Supprimer</button>
+        {% endif %}
+    </form>
+    {% endfor %}
+    <form method="post" class="mt-3 flex flex-wrap gap-2 text-sm">
+        {% csrf_token %}
+        <input name="nom" placeholder="Nouvelle catégorie" aria-label="Nouvelle catégorie" class="champ" required>
+        <button name="action" value="ajouter" class="rounded-lg bg-blue-900 px-4 py-2 font-semibold text-white">Ajouter</button>
+    </form>
+</div>
+
 <template id="modele">
     <tr class="border-b border-slate-100 dark:border-slate-700">
         <td><input type="checkbox" class="choix" aria-label="Sélectionner"></td>
         <td class="nom"></td><td class="categorie"></td><td class="prix whitespace-nowrap"></td>
         <td class="stock"></td><td class="seuil"></td>
-        <td class="whitespace-nowrap">
-            <button class="btn-petit modifier">Modifier</button>
-            <button class="btn-petit supprimer text-red-700">Supprimer</button>
-        </td>
     </tr>
 </template>
 
 <dialog id="dlg-produit" class="m-auto w-full max-w-md rounded-xl p-5 dark:bg-slate-800 dark:text-slate-200">
-    <h2 id="titre-produit" class="mb-3 font-bold"></h2>
-    <form method="dialog" class="space-y-2 text-sm">
+    <h2 class="mb-3 font-bold">Ajouter · Produit</h2>
+    <form method="post" class="space-y-2 text-sm">
+        {% csrf_token %}
         <label class="block">Nom <input name="nom" class="champ w-full" required></label>
-        <label class="block">Catégorie <input name="categorie" list="categories" class="champ w-full" required></label>
+        <label class="block">Catégorie <select name="type_boisson" class="champ w-full" required>
+            <option value="">Choisir…</option>
+            {% for c in categories %}<option>{{ c }}</option>{% endfor %}
+        </select></label>
         <datalist id="categories">{% for c in categories %}<option value="{{ c }}">{% endfor %}</datalist>
-        <label class="block">Prix unitaire (FCFA) <input name="prix" type="number" min="1" class="champ w-full" required></label>
+        <label class="block">Prix unitaire (FCFA) <input name="prix_unitaire" type="number" min="1" class="champ w-full" required></label>
         <label class="block">Stock <input name="stock" type="number" min="0" class="champ w-full" required></label>
-        <label class="block">Seuil d'alerte <input name="seuil" type="number" min="0" class="champ w-full" required></label>
         <div class="flex justify-end gap-2">
             <button type="button" class="btn-petit" onclick="this.closest('dialog').close()">Annuler</button>
             <button class="btn-petit">Valider</button>
@@ -108,40 +128,10 @@
         setTimeout(() => m.classList.add('hidden'), 2500);
     }
 
-    // un produit déjà vendu ou commandé est conservé
-    function supprimer(lignes) {
-        const libres = lignes.filter(l => !l.dataset.lie);
-        if (!libres.length) return message('Suppression impossible : un historique est lié');
-        if (!confirm('Supprimer ' + libres.length + ' produit(s) ?')) return;
-        libres.forEach(l => l.remove());
-        actualiser();
-        if (libres.length < lignes.length) message('Les produits avec un historique sont conservés');
-    }
-
-    function ouvrir(tr) {
-        ligne = tr;
+    document.getElementById('creer').addEventListener('click', () => {
         form.reset();
-        if (tr) champs.forEach(c => form.elements[c].value = tr.dataset[c]);
-        document.getElementById('titre-produit').textContent = tr ? 'Modifier · Produit' : 'Ajouter · Produit';
         fiche.showModal();
-    }
-
-    form.addEventListener('submit', () => {
-        const donnees = {};
-        champs.forEach(c => donnees[c] = form.elements[c].value);
-        if (ligne) { Object.assign(ligne.dataset, donnees); peindre(ligne); }
-        else ajouter(donnees);
-        actualiser();
-        message('Enregistré');
     });
-
-    document.getElementById('creer').addEventListener('click', () => ouvrir(null));
-    corps.addEventListener('click', e => {
-        if (e.target.closest('.modifier')) ouvrir(e.target.closest('tr'));
-        if (e.target.closest('.supprimer')) supprimer([e.target.closest('tr')]);
-    });
-    document.getElementById('supprimer-selection').addEventListener('click', () =>
-        supprimer([...corps.rows].filter(l => l.querySelector('.choix').checked)));
     tout.addEventListener('change', () => {
         [...corps.rows].filter(l => !l.hidden).forEach(l => l.querySelector('.choix').checked = tout.checked);
         actualiser();
@@ -151,5 +141,7 @@
 
     JSON.parse(document.getElementById('donnees-produits').textContent).forEach(ajouter);
     actualiser();
+
+    {% for m in messages %}message('{{ m|escapejs }}');{% endfor %}
 </script>
 {% endblock %}

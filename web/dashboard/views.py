@@ -1,6 +1,6 @@
 from django.contrib import messages
 from django.shortcuts import redirect, render
-from .import services
+from .import categories, services
 from .api import ErreurAPI, appeler
 from .services import get_produits, get_stock_agents, get_agents, get_mouvements, get_ventes, get_zones
 from datetime import date, timedelta
@@ -358,7 +358,7 @@ def admin_tableau_de_bord(request):
         ('Comptes', len(comptes), 'admin_utilisateurs'),
         ('Comptes bloqués', bloques, 'admin_utilisateurs'),
         ('Clients', len(appeler('GET', '/clients', jeton=request.session['jeton'])), 'admin_clients'),
-        ('Points de dépôt', len(appeler('GET', '/points-depot', jeton=request.session['jeton'])), 'admin_points'),
+        ('Produits', len(appeler('GET', '/boissons', jeton=request.session['jeton'])), 'admin_produits'),
         ('Produits', len(get_produits()), 'admin_produits'),
     ]
     roles = [(nom, sum(c['role'] == code for c in comptes))
@@ -415,16 +415,50 @@ def admin_points(request):
     } for p in appeler('GET', '/points-depot', jeton=jeton)]
     return render(request, 'dashboard/admin_points.html', {'points': points, 'clients': clients})
     
+SEUIL_STOCK = 100    # l'API n'a pas de seuil : le même pour tous les produits
+
 def admin_produits(request):
-    # un produit déjà vendu ou commandé ne peut pas être supprimé
-    lies = {v['produit'] for v in get_ventes()}
-    lies |= {l['produit'] for c in services.get_commandes() for l in c['lignes']}
-    produits = get_produits()
-    for p in produits:
-        p['lie'] = '1' if p['nom'] in lies else ''
+    jeton = request.session['jeton']
+    boissons = appeler('GET', '/boissons', jeton=jeton)
+    utilisees = [b['type_boisson'] for b in boissons if b['type_boisson']]
+    toutes = sorted(set(categories.lire()) | set(utilisees))
+
+    if request.method == 'POST':
+        action = request.POST.get('action')
+        if action:                          # gestion des catégories
+            ancien = request.POST.get('ancien', '')
+            nom = request.POST.get('nom', '').strip()
+            autres = [c for c in toutes if c != ancien]
+            if ancien and ancien in utilisees:
+                messages.error(request, 'Catégorie utilisée par un produit : impossible de la changer')
+            elif action == 'supprimer':
+                categories.ecrire(autres)
+                messages.success(request, 'Catégorie supprimée')
+            elif not nom or nom.lower() in [c.lower() for c in autres]:
+                messages.error(request, 'Nom vide ou catégorie déjà existante')
+            else:                           # ajouter ou modifier
+                categories.ecrire(autres + [nom])
+                messages.success(request, 'Catégorie enregistrée')
+        else:                               # ajout d'un produit
+            champs = ['nom', 'type_boisson', 'prix_unitaire', 'stock']
+            try:
+                appeler('POST', '/boissons', {c: request.POST.get(c, '') for c in champs}, jeton)
+                messages.success(request, 'Produit ajouté')
+            except ErreurAPI as e:
+                messages.error(request, str(e))
+        return redirect('admin_produits')
+
+    produits = [{
+        'nom': b['nom'],
+        'categorie': b['type_boisson'],
+        'prix': b['prix_unitaire'],
+        'stock': b['stock'],
+        'seuil': SEUIL_STOCK,
+    } for b in boissons]
     return render(request, 'dashboard/admin_produits.html', {
         'produits': produits,
-        'categories': sorted({p['categorie'] for p in produits})})
+        'categories': toutes,
+        'liste_categories': [{'nom': c, 'nombre': utilisees.count(c)} for c in toutes]})
     
 def admin_parametres(request):
     # valeurs de démonstration, plus tard lues depuis l'API
