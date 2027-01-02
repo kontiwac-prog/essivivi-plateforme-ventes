@@ -358,7 +358,7 @@ def admin_tableau_de_bord(request):
         ('Comptes', len(comptes), 'admin_utilisateurs'),
         ('Comptes bloqués', bloques, 'admin_utilisateurs'),
         ('Clients', len(appeler('GET', '/clients', jeton=request.session['jeton'])), 'admin_clients'),
-        ('Points de dépôt', len(services.get_points()), 'admin_points'),
+        ('Points de dépôt', len(appeler('GET', '/points-depot', jeton=request.session['jeton'])), 'admin_points'),
         ('Produits', len(get_produits()), 'admin_produits'),
     ]
     roles = [(nom, sum(c['role'] == code for c in comptes))
@@ -392,16 +392,28 @@ def admin_clients(request):
     return render(request, 'dashboard/admin_clients.html', {'clients': clients})
 
 def admin_points(request):
-    # un point avec des ventes ne peut pas être supprimé
-    vendus = {v['point'] for v in get_ventes()}
-    points = services.get_points()
-    for p in points:
-        p['client'] = p['nom']    # dans les données fictives, le point porte le nom du client
-        p['lie'] = '1' if p['nom'] in vendus else ''
-    return render(request, 'dashboard/admin_points.html', {
-        'points': points,
-        'clients': [c['nom'] for c in services.get_clients()],
-        'zones': get_zones()})
+    jeton = request.session['jeton']
+    if request.method == 'POST':
+        champs = ['nom', 'type', 'latitude', 'longitude', 'adresse', 'client_id']
+        try:
+            appeler('POST', '/points-depot', {c: request.POST.get(c, '') for c in champs}, jeton)
+            messages.success(request, 'Point ajouté')
+        except ErreurAPI as e:
+            messages.error(request, str(e))
+        return redirect('admin_points')
+
+    clients = [{'id': c['id'], 'nom': f"{c['prenom']} {c['nom']}".strip()}
+               for c in appeler('GET', '/clients', jeton=jeton)]
+    noms = {c['id']: c['nom'] for c in clients}
+    points = [{
+        'nom': p['nom'],
+        'type': p['type'].capitalize(),
+        'client': noms.get(p['client_id'], '—'),
+        'adresse': p['adresse'],
+        'lat': p['latitude'],
+        'lng': p['longitude'],
+    } for p in appeler('GET', '/points-depot', jeton=jeton)]
+    return render(request, 'dashboard/admin_points.html', {'points': points, 'clients': clients})
     
 def admin_produits(request):
     # un produit déjà vendu ou commandé ne peut pas être supprimé

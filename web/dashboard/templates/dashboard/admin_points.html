@@ -11,14 +11,13 @@
     <input id="recherche" type="search" placeholder="Rechercher un point…" class="champ mb-3 w-full max-w-xs">
     <div id="barre" class="mb-3 hidden items-center gap-2 rounded-lg bg-blue-500/10 px-3 py-2 text-sm">
         <strong id="nombre"></strong>
-        <button id="supprimer-selection" class="btn-petit text-red-700">Supprimer la sélection</button>
     </div>
     <div class="overflow-x-auto">
         <table id="tableau" class="w-full text-left text-sm [&_th]:px-2 [&_th]:py-2 [&_td]:px-2 [&_td]:py-3">
             <thead class="text-xs uppercase text-slate-500">
                 <tr class="border-b border-slate-200 dark:border-slate-700">
                     <th><input type="checkbox" id="tout" aria-label="Tout sélectionner"></th>
-                    <th>Nom</th><th>Type</th><th>Client</th><th>Adresse</th><th>GPS</th><th>Actions</th>
+                    <th>Nom</th><th>Type</th><th>Client</th><th>Adresse</th><th>GPS</th>
                 </tr>
             </thead>
             <tbody></tbody>
@@ -37,23 +36,19 @@
         <td><input type="checkbox" class="choix" aria-label="Sélectionner"></td>
         <td class="nom"></td><td class="type"></td><td class="client"></td><td class="adresse"></td>
         <td class="gps whitespace-nowrap"></td>
-        <td class="whitespace-nowrap">
-            <button class="btn-petit modifier">Modifier</button>
-            <button class="btn-petit supprimer text-red-700">Supprimer</button>
-        </td>
     </tr>
 </template>
 
 <dialog id="dlg-point" class="m-auto w-full max-w-md rounded-xl p-5 dark:bg-slate-800 dark:text-slate-200">
-    <h2 id="titre-point" class="mb-3 font-bold"></h2>
-    <form method="dialog" class="space-y-2 text-sm">
+    <h2 class="mb-3 font-bold">Ajouter · Point de dépôt</h2>
+    <form method="post" class="space-y-2 text-sm">
+        {% csrf_token %}
         <label class="block">Nom <input name="nom" class="champ w-full" required></label>
-        <label class="block">Type <select name="type" class="champ w-full"><option>Bar</option><option>Restaurant</option><option>Cafette</option></select></label>
-        <label class="block">Client <select name="client" class="champ w-full">{% for c in clients %}<option>{{ c }}</option>{% endfor %}</select></label>
+        <label class="block">Type <select name="type" class="champ w-full"><option value="BAR">Bar</option><option value="RESTAURANT">Restaurant</option><option value="CAFETTE">Cafette</option></select></label>
+        <label class="block">Client <select name="client_id" class="champ w-full" required>{% for c in clients %}<option value="{{ c.id }}">{{ c.nom }}</option>{% endfor %}</select></label>
         <label class="block">Adresse <input name="adresse" class="champ w-full" required></label>
-        <label class="block">Zone <select name="zone" class="champ w-full">{% for z in zones %}<option>{{ z }}</option>{% endfor %}</select></label>
-        <label class="block">Latitude <input name="lat" type="number" step="any" min="-90" max="90" class="champ w-full" required></label>
-        <label class="block">Longitude <input name="lng" type="number" step="any" min="-180" max="180" class="champ w-full" required></label>
+        <label class="block">Latitude <input name="latitude" type="number" step="any" min="-90" max="90" class="champ w-full" required></label>
+        <label class="block">Longitude <input name="longitude" type="number" step="any" min="-180" max="180" class="champ w-full" required></label>
         <button type="button" id="gps" class="btn-petit">Capturer la position GPS</button>
         <div class="flex justify-end gap-2">
             <button type="button" class="btn-petit" onclick="this.closest('dialog').close()">Annuler</button>
@@ -93,7 +88,7 @@
     function dessiner() {
         if (!window.L) return;      // carte indisponible (pas de connexion)
         if (!carte) {
-            carte = L.map('carte').setView([6, 10], 6);
+            carte = L.map('carte').setView([8.6, 1.1], 7);
             L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 attribution: '© OpenStreetMap', referrerPolicy: 'strict-origin-when-cross-origin'
             }).addTo(carte);
@@ -138,52 +133,20 @@
         setTimeout(() => m.classList.add('hidden'), 2500);
     }
 
-    // un point avec des ventes est conservé
-    function supprimer(lignes) {
-        const libres = lignes.filter(l => !l.dataset.lie);
-        if (!libres.length) return message('Suppression impossible : un historique est lié');
-        if (!confirm('Supprimer ' + libres.length + ' point(s) ?')) return;
-        libres.forEach(l => l.remove());
-        actualiser();
-        dessiner();
-        if (libres.length < lignes.length) message('Les points avec un historique sont conservés');
-    }
-
-    function ouvrir(tr) {
-        ligne = tr;
-        form.reset();
-        if (tr) champs.forEach(c => form.elements[c].value = tr.dataset[c]);
-        document.getElementById('titre-point').textContent = tr ? 'Modifier · Point de dépôt' : 'Ajouter · Point de dépôt';
-        fiche.showModal();
-    }
-
-    form.addEventListener('submit', () => {
-        const donnees = {};
-        champs.forEach(c => donnees[c] = form.elements[c].value);
-        if (ligne) { Object.assign(ligne.dataset, donnees); peindre(ligne); }
-        else ajouter(donnees);
-        actualiser();
-        dessiner();
-        message('Enregistré');
-    });
-
-    document.getElementById('gps').addEventListener('click', () => {
+        document.getElementById('gps').addEventListener('click', () => {
         if (!navigator.geolocation) return alert('Géolocalisation non disponible.');
         navigator.geolocation.getCurrentPosition(
             p => {
-                form.elements.lat.value = p.coords.latitude.toFixed(6);
-                form.elements.lng.value = p.coords.longitude.toFixed(6);
+                form.elements.latitude.value = p.coords.latitude.toFixed(6);
+                form.elements.longitude.value = p.coords.longitude.toFixed(6);
             },
             () => alert("Position refusée ou introuvable : saisissez-la à la main."));
     });
 
-    document.getElementById('creer').addEventListener('click', () => ouvrir(null));
-    corps.addEventListener('click', e => {
-        if (e.target.closest('.modifier')) ouvrir(e.target.closest('tr'));
-        if (e.target.closest('.supprimer')) supprimer([e.target.closest('tr')]);
+    document.getElementById('creer').addEventListener('click', () => {
+        form.reset();
+        fiche.showModal();
     });
-    document.getElementById('supprimer-selection').addEventListener('click', () =>
-        supprimer([...corps.rows].filter(l => l.querySelector('.choix').checked)));
     tout.addEventListener('change', () => {
         [...corps.rows].filter(l => !l.hidden).forEach(l => l.querySelector('.choix').checked = tout.checked);
         actualiser();
@@ -194,5 +157,7 @@
     JSON.parse(document.getElementById('donnees-points').textContent).forEach(ajouter);
     actualiser();
     dessiner();
+
+    {% for m in messages %}message('{{ m|escapejs }}');{% endfor %}
 </script>
 {% endblock %}
