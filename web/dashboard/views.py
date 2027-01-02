@@ -222,50 +222,55 @@ def points(request):
         'agents': services.get_agents(), 'zones': services.get_zones()})
         
 def produits(request):
-    liste = get_produits()
-    stock_agents = get_stock_agents()
+    jeton = request.session['jeton']
+    liste, par_categorie = [], {}
+    for nom in categories.lire():
+        par_categorie[nom] = {'entrepot': 0, 'agents': '—', 'total': 0}
 
-    entrepot = 0
-    chez_agents = 0
-    valeur = 0
-    categories = {}
-    for p in liste:
-        dehors = sum(a.get(p['id'], 0) for a in stock_agents.values())
-        p['agents'] = dehors
-        p['total'] = p['stock'] + dehors
-        p['rupture'] = p['stock'] <= p['seuil']
+    boissons = appeler('GET', '/boissons', jeton=jeton)
+    for b in boissons:
+        liste.append({
+            'nom': b['nom'],
+            'categorie': b['type_boisson'],
+            'prix': round(b['prix_unitaire']),
+            'stock': b['stock'],
+            'agents': '—',                  # l'API ne donne pas le stock des agents
+            'total': b['stock'],
+            'seuil': SEUIL_STOCK,
+            'rupture': b['stock'] <= SEUIL_STOCK,
+        })
+        c = par_categorie.setdefault(b['type_boisson'], {'entrepot': 0, 'agents': '—', 'total': 0})
+        c['entrepot'] += b['stock']
+        c['total'] += b['stock']
 
-        entrepot += p['stock']
-        chez_agents += dehors
-        valeur += p['total'] * p['prix']
+    # les derniers mouvements sont les dépôts enregistrés par les agents
+    noms = {b['id']: b['nom'] for b in boissons}
+    agents = {u['id']: f"{u['prenom']} {u['nom']}"
+              for u in appeler('GET', '/utilisateurs', jeton=jeton)}
+    mouvements = []
+    for d in appeler('GET', '/depots', jeton=jeton):
+        jour = datetime.fromisoformat(d['date_heure']).strftime('%d/%m/%Y')
+        for l in d['lignes']:
+            mouvements.append({'date': jour, 'produit': noms.get(l['boisson_id'], '—'), 'type': 'Dépôt',
+                               'qte': l['quantite'], 'agent': agents.get(d['agent_id'], '—')})
 
-        c = categories.setdefault(p['categorie'], {'entrepot': 0, 'agents': 0, 'total': 0})
-        c['entrepot'] += p['stock']
-        c['agents'] += dehors
-        c['total'] += p['total']
-
-    lignes_agents = []
-    for agent in get_agents():
-        stock = stock_agents.get(agent['id'], {})
-        details = [{'nom': p['nom'], 'qte': stock[p['id']]} for p in liste if stock.get(p['id'], 0) > 0]
-        lignes_agents.append({'nom': agent['nom'], 'details': details, 'total': sum(d['qte'] for d in details)})
-
+    entrepot = sum(p['stock'] for p in liste)
+    valeur = sum(p['stock'] * p['prix'] for p in liste)
     cartes = [
-        ('Stock total (unités)', entrepot + chez_agents),
+        ('Stock total (unités)', entrepot),
         ('En entrepôt', entrepot),
-        ('Chez les agents', chez_agents),
-        ('Valeur du stock', f"{valeur:,}".replace(',', ' ') + ' FCFA'),
+        ('Chez les agents', '—'),
+        ('Valeur du stock', milliers(valeur) + ' FCFA'),
     ]
-
     return render(request, 'dashboard/produits.html', {
         'cartes': cartes,
         'produits': liste,
         'fichier': 'stock',
-        'categories': categories,
-        'lignes_agents': lignes_agents,
-        'mouvements': get_mouvements(),
+        'categories': par_categorie,
+        'lignes_agents': [],
+        'mouvements': mouvements[:10],
     })
-    
+     
 def fr(iso):   # 2026-12-29 devient 29/12/2026
     return '/'.join(reversed(iso.split('-')))
 
