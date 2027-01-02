@@ -1,0 +1,46 @@
+<!-- Boutons Excel et PDF des tableaux de l'administration -->
+<style>
+    @media print {
+        #tableau th:first-child, #tableau td:first-child, .hors-impression,
+        #creer, [data-action="creer"] { display: none !important; }
+    }
+</style>
+<div class="mb-3 flex justify-end gap-2 print:hidden">
+    <button type="button" id="export-excel" class="btn-petit">Excel (CSV)</button>
+    <button type="button" id="export-pdf" class="btn-petit">PDF / Imprimer</button>
+</div>
+<script>
+    (() => {
+        // les lignes cochées, ou toutes les lignes affichées si rien n'est coché
+        function lignesChoisies() {
+            const visibles = [...document.querySelectorAll('#tableau tbody tr')].filter(l => !l.hidden);
+            const cochees = visibles.filter(l => l.querySelector('.choix').checked);
+            return cochees.length ? cochees : visibles;
+        }
+        const titres = () => [...document.querySelectorAll('#tableau thead th')].map(th => th.textContent.trim());
+
+        document.getElementById('export-excel').addEventListener('click', () => {
+            const gardees = titres().map((t, i) => t && t !== 'Actions' ? i : -1).filter(i => i >= 0);
+            // l'apostrophe empêche Excel d'exécuter une saisie comme une formule
+            const cellule = t => '"' + (/^[=@]|^[+-](?![\d ])/.test(t) ? "'" : '') + t.replace(/"/g, '""') + '"';
+            const texte = [gardees.map(i => cellule(titres()[i])).join(';')]
+                .concat(lignesChoisies().map(l => gardees.map(i => cellule(l.cells[i].textContent.trim())).join(';')))
+                .join('\r\n');
+            const lien = document.createElement('a');
+            lien.href = URL.createObjectURL(new Blob(['\ufeff' + texte], { type: 'text/csv' }));
+            lien.download = location.pathname.split('/').filter(Boolean).pop() + '.csv';
+            lien.click();
+            URL.revokeObjectURL(lien.href);
+        });
+
+        document.getElementById('export-pdf').addEventListener('click', () => window.print());
+
+        // à l'impression : seulement les lignes choisies, sans la colonne Actions
+        window.addEventListener('beforeprint', () => {
+            const choisies = lignesChoisies();
+            const actions = titres().indexOf('Actions');
+            document.querySelectorAll('#tableau tbody tr').forEach(l => l.classList.toggle('hors-impression', !choisies.includes(l)));
+            if (actions >= 0) [...document.querySelector('#tableau').rows].forEach(l => l.cells[actions].classList.add('hors-impression'));
+        });
+    })();
+</script>

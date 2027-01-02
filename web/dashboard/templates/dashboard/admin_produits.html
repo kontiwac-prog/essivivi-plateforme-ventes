@@ -3,6 +3,7 @@
 {% block entete %}Catalogue produits{% endblock %}
 
 {% block contenu %}
+{% include 'dashboard/export.html' %}
 <div class="rounded-xl bg-white p-4 shadow-sm dark:bg-slate-800">
     <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 class="font-bold">Catalogue</h2>
@@ -26,7 +27,7 @@
     </div>
 </div>
 
-<div class="mt-4 rounded-xl bg-white p-4 shadow-sm dark:bg-slate-800">
+<div class="mt-4 rounded-xl bg-white p-4 shadow-sm dark:bg-slate-800 print:hidden">
     <h2 class="mb-3 font-bold">Catégories</h2>
     {% for c in liste_categories %}
     <form method="post" class="mb-2 flex flex-wrap items-center gap-2 text-sm">
