@@ -4,6 +4,7 @@ from .import views, authentification
 urlpatterns = [
     path('connexion/', authentification.connexion, name='connexion'),
     path('deconnexion/', authentification.deconnexion, name='deconnexion'),
+    path('profil/mot-de-passe/', authentification.mot_de_passe, name='mot_de_passe'),
     
     # Responsable commercial
     path('', views.tableau_de_bord, name='tableau_de_bord'),

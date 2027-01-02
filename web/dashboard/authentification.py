@@ -1,6 +1,7 @@
 """Connexion en 2 étapes, déconnexion et protection des pages."""
 import time
 
+from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
@@ -72,6 +73,16 @@ def deconnexion(request):
     request.session.flush()
     return redirect('connexion')
 
+@require_POST
+def mot_de_passe(request):
+    try:
+        appeler('PUT', '/auth/password', {
+            'ancien': request.POST.get('ancien', ''),
+            'nouveau': request.POST.get('nouveau', ''),
+        }, request.session['jeton'])
+    except ErreurAPI as e:
+        return JsonResponse({'ok': False, 'message': str(e)})
+    return JsonResponse({'ok': True, 'message': 'Mot de passe modifié'})
 
 class ConnexionObligatoire:
     """Renvoie vers la page de connexion si le jeton manque ou n'est plus valide."""

@@ -103,12 +103,41 @@
         {% block contenu %}{% endblock %}
     </main>
 
-    <dialog id="profil" class="m-auto w-full max-w-sm rounded-xl p-5 text-slate-800 dark:bg-slate-800 dark:text-slate-200">
+        <dialog id="profil" class="m-auto w-full max-w-sm rounded-xl p-5 text-slate-800 dark:bg-slate-800 dark:text-slate-200">
         <h2 class="mb-2 font-bold">Mon profil</h2>
-        <label class="block text-sm">Mot de passe actuel<input type="password" class="champ w-full"></label>
-        <label class="mt-2 block text-sm">Nouveau mot de passe<input type="password" minlength="8" class="champ w-full"></label>
-        <form method="dialog" class="mt-4 text-right"><button class="btn-petit">Fermer</button></form>
+        <form id="mdp" method="post" action="{% url 'mot_de_passe' %}">
+            {% csrf_token %}
+            <label class="block text-sm">Mot de passe actuel<input name="ancien" type="password" autocomplete="current-password" class="champ w-full" required></label>
+            <label class="mt-2 block text-sm">Nouveau mot de passe<input name="nouveau" type="password" autocomplete="new-password" minlength="8" class="champ w-full" required></label>
+            <label class="mt-2 block text-sm">Confirmer le nouveau<input name="confirmation" type="password" autocomplete="new-password" class="champ w-full" required></label>
+            <p id="retour-mdp" role="status" class="mt-2 text-sm"></p>
+            <div class="mt-4 flex justify-end gap-2">
+                <button type="button" class="btn-petit" onclick="this.closest('dialog').close()">Fermer</button>
+                <button class="btn-petit">Changer</button>
+            </div>
+        </form>
     </dialog>
+    <script>
+        document.getElementById('mdp').addEventListener('submit', async e => {
+            e.preventDefault();
+            const formulaire = e.target;
+            const retour = document.getElementById('retour-mdp');
+            const afficher = (ok, texte) => {
+                retour.textContent = texte;
+                retour.className = 'mt-2 text-sm ' + (ok ? 'text-emerald-700' : 'text-red-600');
+            };
+            if (formulaire.elements.nouveau.value !== formulaire.elements.confirmation.value)
+                return afficher(false, 'Les deux nouveaux mots de passe sont différents.');
+            try {
+                const reponse = await fetch(formulaire.action, { method: 'POST', body: new FormData(formulaire) });
+                const resultat = await reponse.json();
+                afficher(resultat.ok, resultat.message);
+                if (resultat.ok) formulaire.reset();
+            } catch {
+                afficher(false, 'Échec : reconnectez-vous et réessayez.');
+            }
+        });
+    </script>
 
     <script>
         document.querySelectorAll('nav a').forEach(a => {
